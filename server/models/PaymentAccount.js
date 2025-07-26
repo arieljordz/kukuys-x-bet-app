@@ -18,6 +18,10 @@ const paymentAccountSchema = new mongoose.Schema(
       required: true,
       unique: true,
     },
+    qrCode: {
+      url: String,
+      public_id: String,
+    },
     status: {
       type: String,
       enum: Object.values(StatusEnum),

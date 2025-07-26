@@ -1,15 +1,13 @@
 import mongoose from "mongoose";
-import { MatchStatusEnum } from "../enums/enums.js";
+import { MatchStatusEnum, ResultsEnum } from "../enums/enums.js";
 
 const matchSchema = new mongoose.Schema(
   {
     teamA: { type: String, required: true },
     teamB: { type: String, required: true },
     bestOf: { type: Number, required: true },
-    odds: {
-      teamA: { type: Number, required: true },
-      teamB: { type: Number, required: true },
-    },
+    teamAOdds: { type: Number, default: null },
+    teamBOdds: { type: Number, default: null },
     startTime: { type: Date, required: true },
     status: {
       type: String,
@@ -18,7 +16,7 @@ const matchSchema = new mongoose.Schema(
     },
     result: {
       type: String,
-      enum: ["teamA", "teamB", "draw", null],
+      enum: Object.values(ResultsEnum),
       default: null,
     },
     isActive: {

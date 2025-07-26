@@ -1,4 +1,3 @@
-
 export const RoleEnum = Object.freeze({
   ADMIN: "admin",
   USER: "user",
@@ -33,10 +32,18 @@ export const MatchStatusEnum = Object.freeze({
   UPCOMING: "upcoming",
   ONGOING: "ongoing",
   COMPLETED: "completed",
+  CANCELLED: "cancelled",
 });
 
 export const BetStatusEnum = Object.freeze({
   PENDING: "pending",
   WON: "won",
   LOST: "lost",
+  REFUNDED: "refunded",
+});
+
+export const ResultsEnum = Object.freeze({
+  TEAM_A: "teamA",
+  TEAM_B: "teamB",
+  DRAW: "draw",
 });

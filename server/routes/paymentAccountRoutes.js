@@ -5,12 +5,13 @@ import {
   updatePaymentAccount,
   deletePaymentAccount,
 } from '../controllers/paymentAccountController.js';
+import upload from "../middlewares/uploadMiddleware.js";
 
 const router = express.Router();
 
 router.get('/', getPaymentAccounts);
-router.post('/', createPaymentAccount);
-router.put('/:id', updatePaymentAccount);
+router.post("/", upload.single("qrCode"), createPaymentAccount);
+router.put("/:id", upload.single("qrCode"), updatePaymentAccount);
 router.delete('/:id', deletePaymentAccount);
 
 export default router;

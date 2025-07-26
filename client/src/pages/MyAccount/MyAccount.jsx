@@ -78,7 +78,7 @@ function MyAccount() {
                     <Form.Label>Full Name</Form.Label>
                     <Form.Control
                       type="text"
-                      name="fullName"
+                      name="name"
                       value={form.name || ""}
                       onChange={handleChange}
                       disabled={!editMode}
@@ -89,7 +89,7 @@ function MyAccount() {
                     <Form.Label>Username</Form.Label>
                     <Form.Control
                       type="text"
-                      name="username"
+                      name="name"
                       value={form.name || ""}
                       onChange={handleChange}
                       disabled={!editMode}

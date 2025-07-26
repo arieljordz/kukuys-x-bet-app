@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import Swal from "sweetalert2";
 import { toast } from "react-toastify";
 import { Card } from "react-bootstrap";
 import {
@@ -7,20 +8,36 @@ import {
   updatePaymentAccount,
   deletePaymentAccount,
 } from "../../services/paymentAccountService";
-import PaymentAccountForm from "./PaymentAccountForm";
-import PaymentAccountRow from "./PaymentAccountRow";
+import PaymentAccountTable from "./PaymentAccountTable";
+import PaymentAccountModal from "./PaymentAccountModal";
+import SearchBar from "../../components/common/SearchBar";
+import PaginationControls from "../../components/common/PaginationControls";
 
 const initialForm = {
-  provider: "",       // e.g., GCash, PayMaya
-  accountName: "",    // e.g., John Doe
-  accountNumber: "",  // e.g., 09171234567
-  status: "active",   // "active" or "inactive"
+  provider: "",
+  accountName: "",
+  accountNumber: "",
+  status: "active",
+  qrCode: null, // ✅ Updated field name
 };
 
 const PaymentAccountsPage = () => {
   const [accounts, setAccounts] = useState([]);
   const [form, setForm] = useState(initialForm);
   const [editingId, setEditingId] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(5);
+
+  const statusColorMap = {
+    active: "success",
+    inactive: "secondary",
+  };
+
+  useEffect(() => {
+    fetchAccounts();
+  }, []);
 
   const fetchAccounts = async () => {
     try {
@@ -31,26 +48,37 @@ const PaymentAccountsPage = () => {
     }
   };
 
-  useEffect(() => {
-    fetchAccounts();
-  }, []);
-
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value, files } = e.target;
+    if (name === "qrCode") {
+      setForm({ ...form, qrCode: files[0] });
+    } else {
+      setForm({ ...form, [name]: value });
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const formData = new FormData();
+    formData.append("provider", form.provider);
+    formData.append("accountName", form.accountName);
+    formData.append("accountNumber", form.accountNumber);
+    formData.append("status", form.status);
+    if (form.qrCode) formData.append("qrCode", form.qrCode); // ✅ Correct key
+
     try {
       if (editingId) {
-        await updatePaymentAccount(editingId, form);
+        await updatePaymentAccount(editingId, formData);
         toast.success("Payment account updated.");
       } else {
-        await createPaymentAccount(form);
+        await createPaymentAccount(formData);
         toast.success("Payment account created.");
       }
+
       setForm(initialForm);
       setEditingId(null);
+      setIsModalOpen(false);
       fetchAccounts();
     } catch {
       toast.error("Action failed.");
@@ -59,24 +87,46 @@ const PaymentAccountsPage = () => {
 
   const handleEdit = (account) => {
     setForm({
-      provider: account.provider,
-      accountName: account.accountName,
-      accountNumber: account.accountNumber,
-      status: account.status,
+      ...account,
+      qrCode: account.qrCode || null, // Could be a string URL
     });
     setEditingId(account._id);
+    setIsModalOpen(true);
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this account?")) return;
-    try {
-      await deletePaymentAccount(id);
-      toast.success("Payment account deleted.");
-      fetchAccounts();
-    } catch {
-      toast.error("Delete failed.");
+    const result = await Swal.fire({
+      title: "Are you sure?",
+      text: "This action cannot be undone.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#3085d6",
+      confirmButtonText: "Yes, delete it!",
+    });
+
+    if (result.isConfirmed) {
+      try {
+        await deletePaymentAccount(id);
+        Swal.fire("Deleted!", "Payment account has been deleted.", "success");
+        fetchAccounts();
+      } catch {
+        Swal.fire("Error", "Delete failed. Please try again.", "error");
+      }
     }
   };
+
+  const filteredAccounts = accounts.filter((account) =>
+    [account.provider, account.accountName, account.accountNumber].some((val) =>
+      val.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+  );
+
+  const totalItems = filteredAccounts.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filteredAccounts.slice(indexOfFirstItem, indexOfLastItem);
 
   return (
     <section className="content">
@@ -88,38 +138,56 @@ const PaymentAccountsPage = () => {
                 <h5 className="mb-0">Manage Payment Accounts</h5>
               </div>
               <div className="card-body">
-                <PaymentAccountForm
-                  form={form}
-                  onChange={handleChange}
-                  onSubmit={handleSubmit}
-                  editingId={editingId}
+                <div className="mb-3">
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => {
+                      setForm(initialForm);
+                      setEditingId(null);
+                      setIsModalOpen(true);
+                    }}
+                  >
+                    <i className="fas fa-plus mr-1"></i> Add Payment Account
+                  </button>
+                </div>
+
+                <SearchBar
+                  searchTerm={searchTerm}
+                  onSearchChange={setSearchTerm}
+                  itemsPerPage={itemsPerPage}
+                  onItemsPerPageChange={(val) =>
+                    setItemsPerPage(val === "All" ? totalItems : parseInt(val, 10))
+                  }
                 />
 
-                <table className="table table-bordered table-hover mt-4">
-                  <thead className="thead-dark">
-                    <tr>
-                      <th>Provider</th>
-                      <th>Account Name</th>
-                      <th>Account Number</th>
-                      <th>Status</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {accounts.map((account) => (
-                      <PaymentAccountRow
-                        key={account._id}
-                        account={account}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                      />
-                    ))}
-                  </tbody>
-                </table>
+                <PaymentAccountTable
+                  accounts={currentItems}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  statusColorMap={statusColorMap}
+                />
+
+                <PaginationControls
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  totalItems={totalItems}
+                  indexOfFirstItem={indexOfFirstItem}
+                  indexOfLastItem={indexOfLastItem}
+                  onPageChange={setCurrentPage}
+                />
               </div>
             </Card>
           </div>
         </div>
+
+        <PaymentAccountModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          form={form}
+          onChange={handleChange}
+          onSubmit={handleSubmit}
+          editingId={editingId}
+        />
       </div>
     </section>
   );

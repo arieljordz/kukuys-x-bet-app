@@ -1,27 +1,27 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import axios from "axios";
+import { io } from "socket.io-client";
 
 const API_URL = import.meta.env.VITE_BASE_API_URL;
 const AuthContext = createContext();
+
+let socket;
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  // Helper: Store user in state + localStorage
   const storeUser = (userData) => {
-    localStorage.setItem("user", JSON.stringify(userData));
     setUser(userData);
+    localStorage.setItem("user", JSON.stringify(userData));
   };
 
-  // Helper: Clear user
   const clearUser = () => {
-    localStorage.removeItem("user");
     setUser(null);
+    localStorage.removeItem("user");
   };
 
-  // Helper: Check if user is verified
-  const isUserVerified = (userData) => {
+  const isVerified = (userData) => {
     if (!userData?.isVerified) {
       alert("Your account is not verified. Please contact support.");
       return false;
@@ -29,49 +29,71 @@ export const AuthProvider = ({ children }) => {
     return true;
   };
 
-  // Login with Google
   const googleLogin = async (payload) => {
     try {
-      const { data } = await axios.post(
-        `${API_URL}/api/auth/google-login`,
-        payload,
-        { withCredentials: true }
-      );
+      const { data } = await axios.post(`${API_URL}/api/auth/google-login`, payload, {
+        withCredentials: true,
+      });
 
-      if (!isUserVerified(data)) {
+      if (!isVerified(data)) {
         clearUser();
         return { success: false, message: "Account not verified" };
       }
 
       storeUser(data);
-      return { success: true, message: "Login successful", redirectPath: "/place-bet" };
+      connectSocket(data._id); // ✅ connect after login
+      return {
+        success: true,
+        message: "Login successful",
+        redirectPath: "/place-bet",
+      };
     } catch (error) {
       console.error("Google login error:", error.response?.data || error.message);
-      return { success: false, message: error.response?.data?.message || "Login failed" };
+      return {
+        success: false,
+        message: error.response?.data?.message || "Login failed",
+      };
     }
   };
 
-  // Get authenticated user from session cookie
   const fetchSession = async () => {
     try {
       const { data } = await axios.get(`${API_URL}/api/auth/me`, {
         withCredentials: true,
       });
 
-      if (isUserVerified(data)) {
+      if (isVerified(data)) {
         storeUser(data);
+        connectSocket(data._id); // ✅ connect on session fetch
       } else {
         clearUser();
       }
     } catch (error) {
-      console.warn("Session expired or invalid:", error.response?.data || error.message);
+      console.warn("Session fetch failed:", error.response?.data || error.message);
       clearUser();
     } finally {
       setAuthLoading(false);
     }
   };
 
-  // Logout
+  const refreshUser = async () => {
+    try {
+      const { data } = await axios.get(`${API_URL}/api/auth/me`, {
+        withCredentials: true,
+      });
+
+      // console.log("Refreshed user data:", data); 
+
+      if (isVerified(data)) {
+        storeUser(data);
+      } else {
+        clearUser();
+      }
+    } catch (error) {
+      console.error("Failed to refresh user:", error.response?.data || error.message);
+    }
+  };
+
   const logout = async () => {
     try {
       await axios.post(`${API_URL}/api/auth/logout`, {}, { withCredentials: true });
@@ -79,27 +101,51 @@ export const AuthProvider = ({ children }) => {
       console.error("Logout error:", error.response?.data || error.message);
     } finally {
       clearUser();
+      if (socket) {
+        socket.disconnect();
+        socket = null;
+      }
     }
   };
 
-  // Load on mount
+  // ✅ WebSocket logic
+  const connectSocket = (userId) => {
+    if (socket) return;
+
+    socket = io(API_URL, {
+      withCredentials: true,
+      query: { userId }, // optional if needed server-side
+    });
+
+    socket.on("connect", () => {
+      console.log("Socket connected:", socket.id);
+    });
+
+    socket.on("walletUpdated", async () => {
+      console.log("Wallet updated via socket");
+      await refreshUser(); // re-fetch user with updated wallet
+    });
+
+    socket.on("disconnect", () => {
+      console.log("Socket disconnected");
+    });
+  };
+
   useEffect(() => {
-    const stored = localStorage.getItem("user");
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      if (isUserVerified(parsed)) {
-        setUser(parsed);
-        setAuthLoading(false);
-      } else {
-        clearUser();
-      }
-    } else {
-      fetchSession();
-    }
+    fetchSession(); // fetch user session and connect socket
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, setUser, authLoading, googleLogin, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        setUser,
+        authLoading,
+        googleLogin,
+        logout,
+        refreshUser,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

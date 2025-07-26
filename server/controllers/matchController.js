@@ -1,4 +1,12 @@
 import Match from "../models/Match.js";
+import Bet from "../models/Bet.js";
+import User from "../models/User.js";
+import { ResultsEnum, BetStatusEnum, MatchStatusEnum } from "../enums/enums.js";
+import {
+  handleUpcomingMatch,
+  handleOngoingMatch,
+  handleCompletedMatch,
+} from "../utils/matchUtils.js";
 
 // @desc    Get all matches
 // @route   GET /api/matches
@@ -15,13 +23,20 @@ export const getAllMatches = async (req, res) => {
 // @route   POST /api/matches
 export const createMatch = async (req, res) => {
   try {
-    const { teamA, teamB, bestOf, odds, startTime, isActive = true } = req.body;
+    const {
+      teamA,
+      teamB,
+      bestOf,
+      startTime,
+      isActive = true,
+    } = req.body;
 
     const match = new Match({
       teamA,
       teamB,
       bestOf,
-      odds,
+      teamAOdds: null, // or default value if needed
+      teamBOdds: null,
       startTime,
       isActive,
     });
@@ -29,7 +44,10 @@ export const createMatch = async (req, res) => {
     await match.save();
     res.status(201).json(match);
   } catch (err) {
-    res.status(400).json({ message: "Failed to create match", error: err.message });
+    res.status(400).json({
+      message: "Failed to create match",
+      error: err.message,
+    });
   }
 };
 
@@ -37,21 +55,32 @@ export const createMatch = async (req, res) => {
 // @route   PUT /api/matches/:id
 export const updateMatchResult = async (req, res) => {
   try {
-    const { result, status, isActive } = req.body;
+    const { teamA, teamB, bestOf, result, status, isActive } = req.body;
 
-    const updatedMatch = await Match.findByIdAndUpdate(
-      req.params.id,
-      { result, status, isActive },
-      { new: true }
-    );
+    const match = await Match.findById(req.params.id);
+    if (!match) return res.status(404).json({ message: "Match not found" });
 
-    if (!updatedMatch) {
-      return res.status(404).json({ message: "Match not found" });
+    let updatedMatch;
+
+    switch (status) {
+      case MatchStatusEnum.UPCOMING:
+        updatedMatch = await handleUpcomingMatch(match, { teamA, teamB, bestOf, status, isActive });
+        return res.status(200).json({ message: "Match updated (UPCOMING).", match: updatedMatch });
+
+      case MatchStatusEnum.ONGOING:
+        updatedMatch = await handleOngoingMatch(match, isActive);
+        return res.status(200).json({ message: "Match is now ONGOING. Odds computed.", match: updatedMatch });
+
+      case MatchStatusEnum.COMPLETED:
+        updatedMatch = await handleCompletedMatch(match, result, isActive);
+        return res.status(200).json({ message: "Match completed and bets settled.", match: updatedMatch });
+
+      default:
+        return res.status(400).json({ message: "Unhandled match status." });
     }
-
-    res.status(200).json(updatedMatch);
   } catch (err) {
-    res.status(400).json({ message: "Failed to update match", error: err.message });
+    console.error("Error updating match result:", err);
+    res.status(400).json({ message: "Failed to update match.", error: err.message });
   }
 };
 
@@ -72,7 +101,11 @@ export const deleteMatch = async (req, res) => {
 // @route   GET /api/matches/active
 export const getActiveMatches = async (req, res) => {
   try {
-    const matches = await Match.find({ isActive: true, status: "upcoming" }).sort({ startTime: 1 });
+    const matches = await Match.find({
+      isActive: true,
+      status: { $in: ["upcoming", "ongoing"] },
+    }).sort({ startTime: 1 });
+
     res.status(200).json(matches);
   } catch (err) {
     res.status(500).json({ message: "Failed to fetch active matches" });

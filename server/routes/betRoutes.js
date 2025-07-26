@@ -4,7 +4,7 @@ import {
   getUserBets,
   getBetsByMatch,
 } from "../controllers/betController.js";
-import { protect } from "../middlewares/protectMiddleware.js";
+import { protect } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 

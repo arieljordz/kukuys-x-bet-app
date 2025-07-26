@@ -1,30 +1,47 @@
 import React, { useEffect, useState } from "react";
+import Swal from "sweetalert2";
 import { toast } from "react-toastify";
 import { Card } from "react-bootstrap";
+import MatchTable from "./MatchTable";
+import MatchModal from "./MatchModal";
+import SearchBar from "../../components/common/SearchBar";
+import PaginationControls from "../../components/common/PaginationControls";
 import {
   getMatches,
   createMatch,
   updateMatch,
   deleteMatch,
 } from "../../services/matchService";
-import MatchForm from "./MatchForm";
-import MatchRow from "./MatchRow";
+import { MatchStatusEnum } from "../../enums/enums";
 
 const initialForm = {
   teamA: "",
   teamB: "",
   bestOf: 1,
-  oddsTeamA: "",
-  oddsTeamB: "",
   startTime: "",
-  status: "upcoming",
-  result: "",
+  status: MatchStatusEnum.UPCOMING,
+  result: null,
 };
 
 const ManageMatchesPage = () => {
   const [matches, setMatches] = useState([]);
   const [form, setForm] = useState(initialForm);
   const [editingId, setEditingId] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(5);
+
+  const statusColorMap = {
+    [MatchStatusEnum.UPCOMING]: "secondary",
+    [MatchStatusEnum.ONGOING]: "warning",
+    [MatchStatusEnum.COMPLETED]: "success",
+    [MatchStatusEnum.CANCELLED]: "danger",
+  };
+
+  useEffect(() => {
+    fetchMatches();
+  }, []);
 
   const fetchMatches = async () => {
     try {
@@ -35,40 +52,23 @@ const ManageMatchesPage = () => {
     }
   };
 
-  useEffect(() => {
-    fetchMatches();
-  }, []);
-
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    const payload = {
-      teamA: form.teamA,
-      teamB: form.teamB,
-      bestOf: Number(form.bestOf),
-      odds: {
-        teamA: Number(form.oddsTeamA),
-        teamB: Number(form.oddsTeamB),
-      },
-      startTime: form.startTime,
-      status: form.status,
-      result: form.status === "completed" ? form.result : null,
-    };
-
     try {
       if (editingId) {
-        await updateMatch(editingId, payload);
+        await updateMatch(editingId, form);
         toast.success("Match updated.");
       } else {
-        await createMatch(payload);
+        await createMatch(form);
         toast.success("Match created.");
       }
       setForm(initialForm);
       setEditingId(null);
+      setIsModalOpen(false);
       fetchMatches();
     } catch {
       toast.error("Action failed.");
@@ -76,29 +76,51 @@ const ManageMatchesPage = () => {
   };
 
   const handleEdit = (match) => {
+    const formattedStartTime = new Date(match.startTime)
+      .toISOString()
+      .slice(0, 16);
     setForm({
-      teamA: match.teamA,
-      teamB: match.teamB,
-      bestOf: match.bestOf,
-      oddsTeamA: match.odds.teamA,
-      oddsTeamB: match.odds.teamB,
-      startTime: match.startTime.slice(0, 16),
-      status: match.status,
-      result: match.result || "",
+      ...match,
+      startTime: formattedStartTime,
     });
     setEditingId(match._id);
+    setIsModalOpen(true);
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this match?")) return;
-    try {
-      await deleteMatch(id);
-      toast.success("Match deleted.");
-      fetchMatches();
-    } catch {
-      toast.error("Delete failed.");
+    const result = await Swal.fire({
+      title: "Are you sure?",
+      text: "You won't be able to revert this!",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#6c757d",
+      confirmButtonText: "Yes, delete it!",
+    });
+
+    if (result.isConfirmed) {
+      try {
+        await deleteMatch(id);
+        fetchMatches();
+
+        Swal.fire("Deleted!", "The match has been deleted.", "success");
+      } catch {
+        Swal.fire("Failed", "Delete failed.", "error");
+      }
     }
   };
+
+  const filteredMatches = matches.filter((match) =>
+    [match.teamA, match.teamB].some((val) =>
+      val.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+  );
+
+  const totalItems = filteredMatches.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filteredMatches.slice(indexOfFirstItem, indexOfLastItem);
 
   return (
     <section className="content">
@@ -110,41 +132,58 @@ const ManageMatchesPage = () => {
                 <h5 className="mb-0">Manage Matches</h5>
               </div>
               <div className="card-body">
-                <MatchForm
-                  form={form}
-                  onChange={handleChange}
-                  onSubmit={handleSubmit}
-                  editingId={editingId}
+                <div className="mb-3">
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => {
+                      setForm(initialForm);
+                      setEditingId(null);
+                      setIsModalOpen(true);
+                    }}
+                  >
+                    <i className="fas fa-plus mr-1"></i> Add Match
+                  </button>
+                </div>
+
+                <SearchBar
+                  searchTerm={searchTerm}
+                  onSearchChange={setSearchTerm}
+                  itemsPerPage={itemsPerPage}
+                  onItemsPerPageChange={(val) =>
+                    setItemsPerPage(
+                      val === "All" ? totalItems : parseInt(val, 10)
+                    )
+                  }
                 />
 
-                <table className="table table-bordered table-hover mt-4">
-                  <thead className="thead-dark">
-                    <tr>
-                      <th>Team A</th>
-                      <th>Team B</th>
-                      <th>BO</th>
-                      <th>Odds</th>
-                      <th>Start</th>
-                      <th>Status</th>
-                      <th>Result</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {matches.map((match) => (
-                      <MatchRow
-                        key={match._id}
-                        match={match}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                      />
-                    ))}
-                  </tbody>
-                </table>
+                <MatchTable
+                  matches={currentItems}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  statusColorMap={statusColorMap}
+                />
+
+                <PaginationControls
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  totalItems={totalItems}
+                  indexOfFirstItem={indexOfFirstItem}
+                  indexOfLastItem={indexOfLastItem}
+                  onPageChange={setCurrentPage}
+                />
               </div>
             </Card>
           </div>
         </div>
+
+        <MatchModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          form={form}
+          onChange={handleChange}
+          onSubmit={handleSubmit}
+          editingId={editingId}
+        />
       </div>
     </section>
   );

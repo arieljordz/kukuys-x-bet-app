@@ -6,7 +6,7 @@ import {
   deleteMatch,
   getActiveMatches,
 } from "../controllers/matchController.js";
-import { protect } from "../middlewares/protectMiddleware.js";
+import { protect } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 

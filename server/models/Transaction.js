@@ -15,8 +15,13 @@ const transactionSchema = new mongoose.Schema(
       enum: Object.values(TransactionStatusEnum),
       default: TransactionStatusEnum.PENDING,
     },
-    reference: { type: String }, // optional (e.g., GCash ref number)
-    proofImage: { type: String }, // for deposit proof
+    reference: { type: String },
+    proofImage: { type: String },
+
+    // ✅ Verification fields
+    verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    verifiedAt: { type: Date },
+    remarks: { type: String },
   },
   { timestamps: true }
 );

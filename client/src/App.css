@@ -82,3 +82,7 @@ body.dark-mode select::placeholder {
   color: #cfcfcf;
   opacity: 1;
 }
+
+.cursor-pointer {
+  cursor: pointer !important;
+}

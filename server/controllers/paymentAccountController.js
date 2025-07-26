@@ -1,4 +1,5 @@
 import PaymentAccount from "../models/PaymentAccount.js";
+import cloudinary from "../config/cloudinary.js";
 
 // @desc    Get all payment accounts
 // @route   GET /api/payment-accounts
@@ -18,24 +19,25 @@ export const createPaymentAccount = async (req, res) => {
   try {
     const { provider, accountName, accountNumber, status } = req.body;
 
-    const existing = await PaymentAccount.findOne({ accountNumber });
-    if (existing) {
-      return res.status(400).json({ message: "Account number already exists" });
-    }
-
     const newAccount = new PaymentAccount({
       provider,
       accountName,
       accountNumber,
-      status: status || "active", // default to active if not specified
+      status,
+      qrCode: req.file
+        ? {
+            url: req.file.path,
+            public_id: req.file.filename, // CloudinaryStorage sets filename = public_id
+          }
+        : null,
     });
 
     await newAccount.save();
-
     res.status(201).json(newAccount);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Failed to create account" });
+  } catch (err) {
+    res
+      .status(500)
+      .json({ message: "Error creating payment account", error: err.message });
   }
 };
 
@@ -44,21 +46,31 @@ export const createPaymentAccount = async (req, res) => {
 export const updatePaymentAccount = async (req, res) => {
   try {
     const { provider, accountName, accountNumber, status } = req.body;
-    const { id } = req.params;
 
-    const account = await PaymentAccount.findById(id);
+    const account = await PaymentAccount.findById(req.params.id);
     if (!account) return res.status(404).json({ message: "Account not found" });
+
+    // If new QR code is uploaded, delete the old one
+    if (req.file && account.qrCode?.public_id) {
+      await cloudinary.uploader.destroy(account.qrCode.public_id);
+    }
 
     account.provider = provider;
     account.accountName = accountName;
     account.accountNumber = accountNumber;
     account.status = status;
 
-    await account.save();
-    res.json(account);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Failed to update account" });
+    if (req.file) {
+      account.qrCode = {
+        url: req.file.path,
+        public_id: req.file.filename,
+      };
+    }
+
+    const updated = await account.save();
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json({ message: "Error updating payment account", error: err.message });
   }
 };
 
@@ -66,15 +78,17 @@ export const updatePaymentAccount = async (req, res) => {
 // @route   DELETE /api/payment-accounts/:id
 export const deletePaymentAccount = async (req, res) => {
   try {
-    const { id } = req.params;
-
-    const account = await PaymentAccount.findById(id);
+    const account = await PaymentAccount.findById(req.params.id);
     if (!account) return res.status(404).json({ message: "Account not found" });
 
+    // 🔥 Delete QR image from Cloudinary if it exists
+    if (account.qrCode?.public_id) {
+      await cloudinary.uploader.destroy(account.qrCode.public_id);
+    }
+
     await account.deleteOne();
-    res.json({ message: "Account deleted successfully" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Failed to delete account" });
+    res.json({ message: "Payment account deleted" });
+  } catch (err) {
+    res.status(500).json({ message: "Error deleting payment account", error: err.message });
   }
 };
