@@ -1,5 +1,7 @@
 import { Router } from "express";
 import {
+  login,
+  register,
   googleLogin,
   getMe,
   logout,
@@ -7,6 +9,8 @@ import {
 
 const router = Router();
 
+router.post("/login", login);
+router.post("/register", register);
 router.post("/google-login", googleLogin);
 router.get("/me", getMe);
 router.post("/logout", logout);

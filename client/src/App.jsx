@@ -1,5 +1,5 @@
 import React from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate  } from "react-router-dom";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -10,6 +10,7 @@ import MainLayout from "./layouts/MainLayout";
 
 // Pages
 import LoginPage from "./pages/Login/LoginPage";
+import RegisterPage from "./pages/Register/RegisterPage";
 import PlaceBet from "./pages/PlaceBet/PlaceBet";
 import BetHistoryPage from "./pages/BetHistory/BetHistoryPage";
 import DepositFundsPage from "./pages/DepositFunds/DepositFundsPage";
@@ -27,7 +28,9 @@ function App() {
       <BrowserRouter>
         <Routes>
           {/* Login page without layout */}
-          <Route path="/" element={<LoginPage />} />
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
 
           {/* Pages with layout */}
           <Route element={<MainLayout />}>

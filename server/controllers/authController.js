@@ -1,5 +1,6 @@
 import User from "../models/User.js";
 import Session from "../models/Session.js";
+import bcrypt from "bcryptjs"; 
 import jwt from "jsonwebtoken";
 import { RoleEnum } from "../enums/enums.js";
 
@@ -110,6 +111,72 @@ export const logout = async (req, res) => {
   } catch (err) {
     console.error("Logout error:", err);
     return res.status(500).json({ message: "Logout failed" });
+  }
+};
+
+export const register = async (req, res) => {
+  try {
+    const { name, email, username, password, picture } = req.body;
+
+    if (!name || !email || !username || !password) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
+
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(400).json({ message: "Email is already in use" });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const user = new User({
+      name,
+      email,
+      username,
+      password: hashedPassword,
+      picture,
+      role: RoleEnum.USER,
+    });
+
+    await user.save();
+
+    const token = generateToken(user);
+    await Session.create({ user: user._id, token });
+
+    const { password: pw, ...userWithoutPassword } = user.toObject();
+    res.status(201).json({ user: userWithoutPassword, token });
+  } catch (err) {
+    console.error("Register error:", err);
+    res.status(500).json({ message: "Registration failed" });
+  }
+};
+
+export const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
+
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password || "");
+    if (!isMatch) {
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
+
+    const token = generateToken(user);
+    await Session.create({ user: user._id, token });
+
+    const { password: pw, ...userWithoutPassword } = user.toObject();
+    res.status(200).json({ user: userWithoutPassword, token });
+  } catch (err) {
+    console.error("Login error:", err);
+    res.status(500).json({ message: "Login failed" });
   }
 };
 

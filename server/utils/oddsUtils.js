@@ -1,6 +1,6 @@
 // utils/oddsUtils.js
 
-export const computePayoutOdds = (match, bets, teamName, commission = 0.1) => {
+export const computePayoutOdds = (match, bets, teamName, commission = 0.05) => {
   const totalA = bets[match.teamA] || 0;
   const totalB = bets[match.teamB] || 0;
 

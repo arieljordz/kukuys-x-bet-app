@@ -1,14 +1,11 @@
 import React from "react";
-import LoginForm from "../../components/login/LoginForm";
+import LoginForm from "./LoginForm";
 
 const LoginPage = () => {
   return (
     <div className="hold-transition login-page bg-light">
       <div className="login-box">
         <div className="card card-outline card-primary shadow">
-          {/* <div className="card-header text-center">
-            <a href="/" className="h1"><b>Kukuys X Bet</b>System</a>
-          </div> */}
           <div className="card-body">
             <LoginForm />
           </div>

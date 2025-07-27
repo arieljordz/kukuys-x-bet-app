@@ -1,4 +1,10 @@
-export const computeOdds = (match, bets, teamName, commission = 0.1, fallback = null) => {
+export const computeOdds = (
+  match,
+  bets,
+  teamName,
+  commission = 0.05,
+  fallback = null
+) => {
   const totalA = bets[match.teamA] || 0;
   const totalB = bets[match.teamB] || 0;
 

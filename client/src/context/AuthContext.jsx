@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import { io } from "socket.io-client";
-import api from "../api/api"; // ✅ use updated axios wrapper
+import api from "../api/api";
 
 const API_URL = import.meta.env.VITE_BASE_API_URL;
 const AuthContext = createContext();
@@ -16,9 +16,7 @@ export const AuthProvider = ({ children }) => {
     const { password, ...safeData } = userData;
     setUser(safeData);
     localStorage.setItem("user", JSON.stringify(safeData));
-    if (token) {
-      localStorage.setItem("token", token); // ✅ save token
-    }
+    if (token) localStorage.setItem("token", token);
   };
 
   const clearUser = () => {
@@ -35,6 +33,61 @@ export const AuthProvider = ({ children }) => {
     return true;
   };
 
+  const connectSocket = (userId) => {
+    if (socket) return;
+
+    socket = io(API_URL, {
+      auth: { token: localStorage.getItem("token") },
+      query: { userId },
+    });
+
+    socket.on("connect", () => {
+      console.log("Socket connected:", socket.id);
+    });
+
+    socket.on("walletUpdated", async () => {
+      console.log("Wallet updated via socket");
+      await refreshUser();
+    });
+
+    socket.on("disconnect", () => {
+      console.log("Socket disconnected");
+    });
+  };
+
+  const fetchSession = async () => {
+    try {
+      const { data } = await api.get("/api/auth/me");
+      if (isVerified(data)) {
+        storeUser(data);
+        connectSocket(data._id);
+      } else {
+        clearUser();
+      }
+    } catch (err) {
+      console.warn("Session fetch failed:", err.response?.data || err.message);
+      clearUser();
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const refreshUser = async () => {
+    try {
+      const { data } = await api.get("/api/auth/me");
+      if (isVerified(data)) {
+        storeUser(data);
+      } else {
+        clearUser();
+      }
+    } catch (err) {
+      console.error(
+        "Failed to refresh user:",
+        err.response?.data || err.message
+      );
+    }
+  };
+
   const googleLogin = async (payload) => {
     try {
       const { data } = await api.post("/api/auth/google-login", payload);
@@ -43,6 +96,8 @@ export const AuthProvider = ({ children }) => {
         clearUser();
         return { success: false, message: "Account not verified" };
       }
+
+      console.log("google login data:", data.user);
 
       storeUser(data.user, data.token);
 
@@ -65,49 +120,11 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const fetchSession = async () => {
-    try {
-      const { data } = await api.get("/api/auth/me");
-
-      if (isVerified(data)) {
-        storeUser(data); // token already exists in localStorage
-        connectSocket(data._id);
-      } else {
-        clearUser();
-      }
-    } catch (error) {
-      console.warn(
-        "Session fetch failed:",
-        error.response?.data || error.message
-      );
-      clearUser();
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const refreshUser = async () => {
-    try {
-      const { data } = await api.get("/api/auth/me");
-
-      if (isVerified(data)) {
-        storeUser(data); // don't overwrite token
-      } else {
-        clearUser();
-      }
-    } catch (error) {
-      console.error(
-        "Failed to refresh user:",
-        error.response?.data || error.message
-      );
-    }
-  };
-
   const logout = async () => {
     try {
-      await api.post("/api/auth/logout"); // 🔁 no withCredentials needed
-    } catch (error) {
-      console.error("Logout error:", error.response?.data || error.message);
+      await api.post("/api/auth/logout");
+    } catch (err) {
+      console.error("Logout error:", err.response?.data || err.message);
     } finally {
       clearUser();
       if (socket) {
@@ -117,32 +134,50 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const connectSocket = (userId) => {
-    if (socket) return;
+  const login = async (credentials) => {
+    try {
+      const { data } = await api.post("/api/auth/login", credentials);
 
-    socket = io(API_URL, {
-      auth: {
-        token: localStorage.getItem("token"), // ✅ pass JWT in socket auth
-      },
-      query: { userId },
-    });
+      if (!isVerified(data.user)) {
+        clearUser();
+        return { success: false, message: "Account not verified" };
+      }
 
-    socket.on("connect", () => {
-      console.log("Socket connected:", socket.id);
-    });
+      storeUser(data.user, data.token);
+      connectSocket(data.user._id);
 
-    socket.on("walletUpdated", async () => {
-      console.log("Wallet updated via socket");
-      await refreshUser();
-    });
+      console.log("manual login data:", data.user);
 
-    socket.on("disconnect", () => {
-      console.log("Socket disconnected");
-    });
+      return {
+        success: true,
+        message: "Login successful",
+        redirectPath: "/place-bet",
+      };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.message || "Login failed",
+      };
+    }
+  };
+
+  const register = async (payload) => {
+    try {
+      const { data } = await api.post("/api/auth/register", payload);
+      return {
+        success: true,
+        message: "Registration successful. Please log in.",
+      };
+    } catch (err) {
+      return {
+        success: false,
+        message: err.response?.data?.message || "Registration failed",
+      };
+    }
   };
 
   useEffect(() => {
-    fetchSession(); // ✅ uses token-based session check
+    fetchSession();
   }, []);
 
   return (
@@ -151,6 +186,8 @@ export const AuthProvider = ({ children }) => {
         user,
         setUser,
         authLoading,
+        login,
+        register,
         googleLogin,
         logout,
         refreshUser,
