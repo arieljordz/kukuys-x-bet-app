@@ -5,7 +5,7 @@ const API_URL = import.meta.env.VITE_BASE_API_URL;
 
 const api = axios.create({
   baseURL: API_URL,
-  withCredentials: true, // ensures cookies are sent with each request
+  // withCredentials: true, // ❌ REMOVE this when using Authorization header
 });
 
 // Skip session handling for these endpoints
@@ -14,6 +14,18 @@ const skipAuthEndpoints = [
   "/api/auth/google-login",
   "/api/auth/me",
 ];
+
+// ✅ Attach Authorization token to all requests
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token"); // or sessionStorage
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
 // Global response interceptor
 api.interceptors.response.use(
@@ -28,6 +40,7 @@ api.interceptors.response.use(
 
     if (isUnauthorized && !shouldSkip) {
       localStorage.removeItem("user");
+      localStorage.removeItem("token");
 
       Swal.fire({
         icon: "warning",

@@ -35,6 +35,7 @@ const LoginForm = () => {
       if (!result.success) {
         setMessage(result.message || "Google login failed");
       } else {
+        setMessage(""); // clear any previous error
         navigate(result.redirectPath || "/place-bet");
       }
     } catch (err) {

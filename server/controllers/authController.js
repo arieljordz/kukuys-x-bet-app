@@ -1,8 +1,9 @@
 import User from "../models/User.js";
+import Session from "../models/Session.js";
 import jwt from "jsonwebtoken";
 import { RoleEnum } from "../enums/enums.js";
 
-// JWT generator
+// Generate JWT
 const generateToken = (user) => {
   return jwt.sign(
     {
@@ -19,7 +20,7 @@ const generateToken = (user) => {
   );
 };
 
-// Google login or register
+// Google login or register (Token stored in DB session)
 export const googleLogin = async (req, res) => {
   try {
     const { name, email, picture, password } = req.body;
@@ -34,9 +35,9 @@ export const googleLogin = async (req, res) => {
       user = new User({
         name,
         email,
-        username: name, // Use name as username directly
+        username: name,
         picture,
-        password, // Store password as-is (no hashing for now)
+        password, // no hashing for now
         role: RoleEnum.USER,
       });
 
@@ -45,41 +46,46 @@ export const googleLogin = async (req, res) => {
 
     const token = generateToken(user);
 
-    res.cookie("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "Strict",
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    });
+    // Save token to session DB
+    await Session.create({ user: user._id, token });
 
-    // Remove password before sending response
     const { password: pw, ...userWithoutPassword } = user.toObject();
 
-    res.status(200).json(userWithoutPassword);
+    res.status(200).json({ user: userWithoutPassword, token });
   } catch (error) {
     console.error("Google login error:", error);
     res.status(500).json({ message: "Google login failed" });
   }
 };
+
 /**
  * Get Authenticated User Info
  */
 export const getMe = async (req, res) => {
-  const token = req.cookies.token;
-  if (!token) return res.status(401).json({ message: "Unauthorized" });
-
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    console.log("decoded:", decoded);
-    const user = await User.findById(decoded.userId).select("-password"); // exclude password
+    const authHeader = req.headers.authorization;
 
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ message: "Unauthorized: No token provided" });
+    }
+
+    const token = authHeader.split(" ")[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    // Check if token exists in sessions
+    const session = await Session.findOne({ user: decoded.userId, token });
+    if (!session) {
+      return res.status(401).json({ message: "Session expired or invalid" });
+    }
+
+    const user = await User.findById(decoded.userId).select("-password");
     if (!user) {
-      res.clearCookie("token");
       return res.status(404).json({ message: "User not found" });
     }
 
     res.status(200).json(user);
   } catch (err) {
+    console.error("getMe error:", err);
     res.status(401).json({ message: "Invalid or expired token" });
   }
 };
@@ -87,17 +93,23 @@ export const getMe = async (req, res) => {
 /**
  * Logout User
  */
-export const logout = (req, res) => {
+export const logout = async (req, res) => {
   try {
-    res.clearCookie("token", {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "Strict",
-    });
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ message: "Unauthorized: No token" });
+    }
+
+    const token = authHeader.split(" ")[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    await Session.deleteOne({ user: decoded.userId, token });
 
     return res.status(200).json({ message: "Logged out successfully" });
-  } catch (error) {
-    console.error("Logout error:", error);
-    return res.status(500).json({ message: "Failed to logout" });
+  } catch (err) {
+    console.error("Logout error:", err);
+    return res.status(500).json({ message: "Logout failed" });
   }
 };
+

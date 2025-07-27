@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import axios from "axios";
 import { toast } from "react-toastify";
 import { io } from "socket.io-client";
+import api from "../api/api"; // ✅ use updated axios wrapper
 
 const API_URL = import.meta.env.VITE_BASE_API_URL;
 const AuthContext = createContext();
@@ -12,15 +12,19 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  const storeUser = (userData) => {
+  const storeUser = (userData, token) => {
     const { password, ...safeData } = userData;
     setUser(safeData);
     localStorage.setItem("user", JSON.stringify(safeData));
+    if (token) {
+      localStorage.setItem("token", token); // ✅ save token
+    }
   };
 
   const clearUser = () => {
     setUser(null);
     localStorage.removeItem("user");
+    localStorage.removeItem("token");
   };
 
   const isVerified = (userData) => {
@@ -33,22 +37,17 @@ export const AuthProvider = ({ children }) => {
 
   const googleLogin = async (payload) => {
     try {
-      const { data } = await axios.post(
-        `${API_URL}/api/auth/google-login`,
-        payload,
-        {
-          withCredentials: true,
-        }
-      );
+      const { data } = await api.post("/api/auth/google-login", payload);
 
-      if (!isVerified(data)) {
+      if (!isVerified(data.user)) {
         clearUser();
         return { success: false, message: "Account not verified" };
       }
 
-      const { password, ...safeUser } = data;
-      storeUser(safeUser);
-      if (!socket) connectSocket(data._id);
+      storeUser(data.user, data.token);
+
+      if (!socket) connectSocket(data.user._id);
+
       return {
         success: true,
         message: "Login successful",
@@ -68,13 +67,11 @@ export const AuthProvider = ({ children }) => {
 
   const fetchSession = async () => {
     try {
-      const { data } = await axios.get(`${API_URL}/api/auth/me`, {
-        withCredentials: true,
-      });
+      const { data } = await api.get("/api/auth/me");
 
       if (isVerified(data)) {
-        storeUser(data);
-        connectSocket(data._id); // ✅ connect on session fetch
+        storeUser(data); // token already exists in localStorage
+        connectSocket(data._id);
       } else {
         clearUser();
       }
@@ -91,14 +88,10 @@ export const AuthProvider = ({ children }) => {
 
   const refreshUser = async () => {
     try {
-      const { data } = await axios.get(`${API_URL}/api/auth/me`, {
-        withCredentials: true,
-      });
-
-      // console.log("Refreshed user data:", data);
+      const { data } = await api.get("/api/auth/me");
 
       if (isVerified(data)) {
-        storeUser(data);
+        storeUser(data); // don't overwrite token
       } else {
         clearUser();
       }
@@ -112,11 +105,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     try {
-      await axios.post(
-        `${API_URL}/api/auth/logout`,
-        {},
-        { withCredentials: true }
-      );
+      await api.post("/api/auth/logout"); // 🔁 no withCredentials needed
     } catch (error) {
       console.error("Logout error:", error.response?.data || error.message);
     } finally {
@@ -128,13 +117,14 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // ✅ WebSocket logic
   const connectSocket = (userId) => {
     if (socket) return;
 
     socket = io(API_URL, {
-      withCredentials: true,
-      query: { userId }, // optional if needed server-side
+      auth: {
+        token: localStorage.getItem("token"), // ✅ pass JWT in socket auth
+      },
+      query: { userId },
     });
 
     socket.on("connect", () => {
@@ -143,7 +133,7 @@ export const AuthProvider = ({ children }) => {
 
     socket.on("walletUpdated", async () => {
       console.log("Wallet updated via socket");
-      await refreshUser(); // re-fetch user with updated wallet
+      await refreshUser();
     });
 
     socket.on("disconnect", () => {
@@ -152,7 +142,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    fetchSession(); // fetch user session and connect socket
+    fetchSession(); // ✅ uses token-based session check
   }, []);
 
   return (

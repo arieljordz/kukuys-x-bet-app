@@ -2,7 +2,7 @@ import Bet from "../models/Bet.js";
 import Match from "../models/Match.js";
 import User from "../models/User.js";
 
-// 📌 Place a new bet
+// 🔹 Place a new bet
 export const placeBet = async (req, res) => {
   try {
     const { matchId, team, amount } = req.body;
@@ -22,7 +22,7 @@ export const placeBet = async (req, res) => {
       return res.status(400).json({ message: "Invalid team selection" });
     }
 
-    // 4. Validate user and wallet balance
+    // 4. Validate user balance
     const user = await User.findById(userId).select("wallet");
     if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -30,7 +30,7 @@ export const placeBet = async (req, res) => {
       return res.status(400).json({ message: "Insufficient wallet balance" });
     }
 
-    // 5. Save the bet (no odds saved)
+    // 5. Save bet
     const bet = await Bet.create({
       user: userId,
       match: match._id,
@@ -47,7 +47,7 @@ export const placeBet = async (req, res) => {
       { new: true, select: "wallet" }
     );
 
-    // 7. Emit updated team totals (for live odds calculation on frontend)
+    // 7. Emit live bet data
     const totalBets = await Bet.aggregate([
       { $match: { match: match._id } },
       { $group: { _id: "$teamSelected", total: { $sum: "$amount" } } },
@@ -69,7 +69,6 @@ export const placeBet = async (req, res) => {
       wallet: updatedUser.wallet,
     });
 
-    // 9. Respond
     return res.status(201).json({
       message: "Bet placed successfully",
       bet,
@@ -77,25 +76,22 @@ export const placeBet = async (req, res) => {
 
   } catch (error) {
     console.error("Bet placement error:", error);
-    return res.status(400).json({ message: "Bet placement failed" });
+    res.status(500).json({ message: "Bet placement failed" });
   }
 };
 
-// 📌 Get all bets by current user
+// 🔹 Get bets for logged-in user
 export const getUserBets = async (req, res) => {
   try {
     const userId = req.user._id;
 
     const bets = await Bet.find({ user: userId })
-      .populate({
-        path: "match",
-      })
+      .populate("match")
       .sort({ createdAt: -1 });
 
-    const matchIds = bets.map((bet) => bet.match?._id).filter(Boolean);
+    const matchIds = bets.map((b) => b.match?._id).filter(Boolean);
 
-    // Pre-fetch total bets for all matchIds
-    const aggregatedTotals = await Bet.aggregate([
+    const aggregated = await Bet.aggregate([
       { $match: { match: { $in: matchIds } } },
       {
         $group: {
@@ -105,9 +101,9 @@ export const getUserBets = async (req, res) => {
       },
     ]);
 
-    // Transform aggregated totals into a lookup
+    // Convert aggregation to lookup object
     const totalsByMatch = {};
-    for (const agg of aggregatedTotals) {
+    for (const agg of aggregated) {
       const matchId = agg._id.match.toString();
       const team = agg._id.teamSelected;
       if (!totalsByMatch[matchId]) totalsByMatch[matchId] = {};
@@ -125,14 +121,11 @@ export const getUserBets = async (req, res) => {
       const totalTeamA = totals[match.teamA] || 0;
       const totalTeamB = totals[match.teamB] || 0;
 
-      let odds;
-      if (teamSelected === match.teamA) {
-        odds = totalTeamB / totalTeamA;
-      } else {
-        odds = totalTeamA / totalTeamB;
-      }
+      let odds = teamSelected === match.teamA
+        ? totalTeamB / totalTeamA
+        : totalTeamA / totalTeamB;
 
-      odds = isFinite(odds) ? Math.max(parseFloat(odds.toFixed(2)), MIN_ODDS) : MIN_ODDS;
+      odds = isFinite(odds) ? Math.max(Number(odds.toFixed(2)), MIN_ODDS) : MIN_ODDS;
 
       return {
         _id: bet._id,
@@ -140,7 +133,7 @@ export const getUserBets = async (req, res) => {
         match,
         teamSelected,
         amount: bet.amount,
-        odds, // dynamically calculated
+        odds,
         commission: bet.commission,
         status: bet.status,
         isSettled: bet.isSettled,
@@ -152,22 +145,24 @@ export const getUserBets = async (req, res) => {
     });
 
     res.status(200).json(formattedBets);
-  } catch (err) {
-    console.error("Error fetching user bets:", err);
+  } catch (error) {
+    console.error("Error fetching user bets:", error);
     res.status(500).json({ message: "Failed to get bet history" });
   }
 };
 
-// 📌 Get all bets for a given match
+// 🔹 Get all bets for a specific match (public endpoint)
 export const getBetsByMatch = async (req, res) => {
   try {
     const { matchId } = req.params;
+
     const bets = await Bet.find({ match: matchId })
       .populate("user", "username")
       .sort({ createdAt: -1 });
+
     res.status(200).json(bets);
-  } catch (err) {
-    console.error(err);
+  } catch (error) {
+    console.error("Error fetching bets by match:", error);
     res.status(500).json({ message: "Failed to fetch bets" });
   }
 };

@@ -6,14 +6,13 @@ import {
   deleteMatch,
   getActiveMatches,
 } from "../controllers/matchController.js";
-import { protect } from "../middlewares/authMiddleware.js";
 
 const router = Router();
 
 router.get("/", getAllMatches); // Public
-router.post("/", protect, createMatch); // Admin or authenticated
-router.put("/:id", protect, updateMatchResult); // Admin or authenticated
-router.delete("/:id", protect, deleteMatch); // Delete a match
-router.get("/active", getActiveMatches);
+router.post("/", createMatch); // Manually protect inside
+router.put("/:id", updateMatchResult); // Manually protect inside
+router.delete("/:id", deleteMatch); // Manually protect inside
+router.get("/active", getActiveMatches); // Public
 
 export default router;

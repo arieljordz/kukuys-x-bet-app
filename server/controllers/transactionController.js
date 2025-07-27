@@ -10,7 +10,7 @@ import cloudinary from "../config/cloudinary.js";
 export const deposit = async (req, res) => {
   try {
     const { amount, reference } = req.body;
-    const userId = req.user._id;
+    const userId = req.user.userId;
 
     const numericAmount = parseFloat(amount);
     if (!numericAmount || numericAmount <= 0) {
@@ -53,7 +53,7 @@ export const deposit = async (req, res) => {
 export const withdraw = async (req, res) => {
   try {
     const { amount, paymentType, accountNumber, bankName, remarks } = req.body;
-    const userId = req.user._id;
+    const userId = req.user.userId;
 
     const numericAmount = parseFloat(amount);
     if (!numericAmount || numericAmount <= 0) {
@@ -159,7 +159,6 @@ export const approveDeposit = async (req, res) => {
 
     await user.save();
 
-    // ✅ Wallet log
     await WalletLog.create({
       user: user._id,
       type: "credit",
@@ -170,14 +169,12 @@ export const approveDeposit = async (req, res) => {
       remarks: remarks || "Deposit approved",
     });
 
-    // ✅ Update transaction
     transaction.status = TransactionStatusEnum.APPROVED;
     transaction.remarks = remarks || "";
     transaction.verifiedBy = req.user.userId;
     transaction.verifiedAt = new Date();
     await transaction.save();
 
-    // ✅ Emit wallet update
     if (global.io) {
       global.io.emit("walletUpdated", {
         userId: user._id.toString(),
@@ -246,17 +243,14 @@ export const approveWithdrawal = async (req, res) => {
     const amount = transaction.amount;
     const afterBalance = beforeBalance - amount;
 
-    // 🟢 Update user wallet
     user.wallet = afterBalance;
     await user.save();
 
-    // 🟢 Update transaction
     transaction.status = TransactionStatusEnum.APPROVED;
     transaction.verifiedBy = req.user.userId;
     transaction.verifiedAt = new Date();
     await transaction.save();
 
-    // 🟢 Log wallet transaction
     await WalletLog.create({
       user: user._id,
       type: "debit",
