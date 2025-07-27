@@ -27,7 +27,7 @@ function DepositFundsPage() {
         setPaymentAccounts(activeAccounts);
       } catch (err) {
         console.error("Failed to load accounts:", err);
-        toast.error("Failed to load payment accounts.");
+        // toast.error("Failed to load payment accounts.");
       }
     };
     fetchAccounts();

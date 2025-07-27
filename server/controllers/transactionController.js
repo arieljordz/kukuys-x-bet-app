@@ -224,9 +224,7 @@ export const approveWithdrawal = async (req, res) => {
   try {
     const { id } = req.params;
 
-    console.log("id:", id);
-
-    const transaction = await Transaction.findById(id).populate("user");
+    const transaction = await Transaction.findById(id);
     if (!transaction || transaction.type !== "withdraw") {
       return res.status(404).json({ message: "Withdrawal not found" });
     }
@@ -235,29 +233,34 @@ export const approveWithdrawal = async (req, res) => {
       return res.status(400).json({ message: "Already processed" });
     }
 
-    const user = transaction.user;
+    const user = await User.findById(transaction.user);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
 
     if (user.wallet < transaction.amount) {
       return res.status(400).json({ message: "Insufficient wallet balance" });
     }
 
-    const beforeBalance = Number(user.wallet);
-    const amount = Number(transaction.amount);
+    const beforeBalance = user.wallet;
+    const amount = transaction.amount;
     const afterBalance = beforeBalance - amount;
-    user.wallet = afterBalance;
 
+    // 🟢 Update user wallet
+    user.wallet = afterBalance;
     await user.save();
 
+    // 🟢 Update transaction
     transaction.status = TransactionStatusEnum.APPROVED;
     transaction.verifiedBy = req.user.userId;
     transaction.verifiedAt = new Date();
     await transaction.save();
 
-    // ✅ Create wallet log
+    // 🟢 Log wallet transaction
     await WalletLog.create({
       user: user._id,
       type: "debit",
-      amount: transaction.amount,
+      amount,
       beforeBalance,
       afterBalance,
       reference: transaction._id,
@@ -266,6 +269,7 @@ export const approveWithdrawal = async (req, res) => {
 
     res.status(200).json({ message: "Withdrawal approved", transaction });
   } catch (err) {
+    console.error("Error approving withdrawal:", err);
     res.status(500).json({ message: "Server error", error: err.message });
   }
 };

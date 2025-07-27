@@ -15,7 +15,7 @@ const userSchema = new mongoose.Schema(
     picture: { type: String },
     phone: { type: String },
     isVerified: { type: Boolean, default: true },
-    wallet: { type: Number, default: 0 },
+    wallet: { type: Number, default: 0, min: [0, "Amount must be positive"] },
   },
   { timestamps: true }
 );

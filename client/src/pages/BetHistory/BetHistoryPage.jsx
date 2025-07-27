@@ -28,7 +28,7 @@ const BetHistoryPage = () => {
       setBets(data);
     } catch (err) {
       console.error("Error fetching bets:", err);
-      toast.error("Failed to load bet history.");
+      // toast.error("Failed to load bet history.");
     }
   };
 

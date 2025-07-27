@@ -42,7 +42,8 @@ const PlaceBet = () => {
         setMatches(matchData);
         await refreshBetsForAllMatches(matchData);
       } catch (err) {
-        Swal.fire("Error", "Failed to load matches.", "error");
+        // Swal.fire("Error", "Failed to load matches.", "error");
+        console.error("Failed to load matches.", err);
       } finally {
         setLoading(false);
       }

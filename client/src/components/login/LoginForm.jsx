@@ -22,6 +22,7 @@ const LoginForm = () => {
     try {
       const decoded = jwtDecode(credential);
 
+      // console.log("decoded:", decoded);
       const userPayload = {
         name: decoded.name,
         email: decoded.email,
