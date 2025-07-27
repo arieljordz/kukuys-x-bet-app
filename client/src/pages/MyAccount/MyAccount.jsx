@@ -17,7 +17,7 @@ function MyAccount() {
         setUserData(data);
         setForm(data);
       } catch (err) {
-        console.error("Failed to user profile.", err);
+        console.error("Failed to load user profile.", err);
         // toast.error("Failed to load user profile");
       } finally {
         setLoading(false);

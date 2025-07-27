@@ -40,7 +40,8 @@ const VerificationPage = () => {
       const res = await getAllTransactions();
       setTransactions(res);
     } catch (error) {
-      toast.error("Failed to fetch transactions.");
+      console.error("Failed to fetch transactions", error);
+      // toast.error("Failed to fetch transactions.");
     }
   };
 
