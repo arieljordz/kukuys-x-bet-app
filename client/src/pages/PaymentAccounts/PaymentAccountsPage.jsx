@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import Swal from "sweetalert2";
 import { toast } from "react-toastify";
 import { Card } from "react-bootstrap";
@@ -15,10 +15,16 @@ import PaginationControls from "../../components/common/PaginationControls";
 
 const initialForm = {
   provider: "",
+  bankName: "",
   accountName: "",
   accountNumber: "",
   status: "active",
-  qrCode: null, // ✅ Updated field name
+  qrCode: null,
+};
+
+const statusColorMap = {
+  active: "success",
+  inactive: "secondary",
 };
 
 const PaymentAccountsPage = () => {
@@ -29,11 +35,6 @@ const PaymentAccountsPage = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
-
-  const statusColorMap = {
-    active: "success",
-    inactive: "secondary",
-  };
 
   useEffect(() => {
     fetchAccounts();
@@ -48,24 +49,27 @@ const PaymentAccountsPage = () => {
     }
   };
 
+  const resetForm = () => {
+    setForm(initialForm);
+    setEditingId(null);
+    setIsModalOpen(false);
+  };
+
   const handleChange = (e) => {
     const { name, value, files } = e.target;
-    if (name === "qrCode") {
-      setForm({ ...form, qrCode: files[0] });
-    } else {
-      setForm({ ...form, [name]: value });
-    }
+    setForm((prev) => ({
+      ...prev,
+      [name]: name === "qrCode" ? files[0] : value,
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     const formData = new FormData();
-    formData.append("provider", form.provider);
-    formData.append("accountName", form.accountName);
-    formData.append("accountNumber", form.accountNumber);
-    formData.append("status", form.status);
-    if (form.qrCode) formData.append("qrCode", form.qrCode); // ✅ Correct key
+    for (const key in form) {
+      if (form[key]) formData.append(key, form[key]);
+    }
 
     try {
       if (editingId) {
@@ -76,9 +80,7 @@ const PaymentAccountsPage = () => {
         toast.success("Payment account created.");
       }
 
-      setForm(initialForm);
-      setEditingId(null);
-      setIsModalOpen(false);
+      resetForm();
       fetchAccounts();
     } catch {
       toast.error("Action failed.");
@@ -86,10 +88,7 @@ const PaymentAccountsPage = () => {
   };
 
   const handleEdit = (account) => {
-    setForm({
-      ...account,
-      qrCode: account.qrCode || null, // Could be a string URL
-    });
+    setForm({ ...account, qrCode: account.qrCode || null });
     setEditingId(account._id);
     setIsModalOpen(true);
   };
@@ -116,17 +115,24 @@ const PaymentAccountsPage = () => {
     }
   };
 
-  const filteredAccounts = accounts.filter((account) =>
-    [account.provider, account.accountName, account.accountNumber].some((val) =>
-      val.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-  );
+  const filteredAccounts = useMemo(() => {
+    return accounts.filter((account) =>
+      [account.provider, account.accountName, account.accountNumber]
+        .some((val) => val?.toLowerCase().includes(searchTerm.toLowerCase()))
+    );
+  }, [accounts, searchTerm]);
 
   const totalItems = filteredAccounts.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredAccounts.slice(indexOfFirstItem, indexOfLastItem);
+
+  const handleOpenModal = () => {
+    setForm(initialForm);
+    setEditingId(null);
+    setIsModalOpen(true);
+  };
 
   return (
     <section className="content">
@@ -139,14 +145,7 @@ const PaymentAccountsPage = () => {
               </div>
               <div className="card-body">
                 <div className="mb-3">
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => {
-                      setForm(initialForm);
-                      setEditingId(null);
-                      setIsModalOpen(true);
-                    }}
-                  >
+                  <button className="btn btn-primary" onClick={handleOpenModal}>
                     <i className="fas fa-plus mr-1"></i> Add Payment Account
                   </button>
                 </div>

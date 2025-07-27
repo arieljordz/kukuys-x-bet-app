@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import axios from "axios";
+import { toast } from "react-toastify";
 import { io } from "socket.io-client";
 
 const API_URL = import.meta.env.VITE_BASE_API_URL;
@@ -12,8 +13,9 @@ export const AuthProvider = ({ children }) => {
   const [authLoading, setAuthLoading] = useState(true);
 
   const storeUser = (userData) => {
-    setUser(userData);
-    localStorage.setItem("user", JSON.stringify(userData));
+    const { password, ...safeData } = userData;
+    setUser(safeData);
+    localStorage.setItem("user", JSON.stringify(safeData));
   };
 
   const clearUser = () => {
@@ -23,7 +25,7 @@ export const AuthProvider = ({ children }) => {
 
   const isVerified = (userData) => {
     if (!userData?.isVerified) {
-      alert("Your account is not verified. Please contact support.");
+      toast.warn("Your account is not verified. Please contact support.");
       return false;
     }
     return true;
@@ -31,24 +33,32 @@ export const AuthProvider = ({ children }) => {
 
   const googleLogin = async (payload) => {
     try {
-      const { data } = await axios.post(`${API_URL}/api/auth/google-login`, payload, {
-        withCredentials: true,
-      });
+      const { data } = await axios.post(
+        `${API_URL}/api/auth/google-login`,
+        payload,
+        {
+          withCredentials: true,
+        }
+      );
 
       if (!isVerified(data)) {
         clearUser();
         return { success: false, message: "Account not verified" };
       }
 
-      storeUser(data);
-      connectSocket(data._id); // ✅ connect after login
+      const { password, ...safeUser } = data;
+      storeUser(safeUser);
+      if (!socket) connectSocket(data._id);
       return {
         success: true,
         message: "Login successful",
         redirectPath: "/place-bet",
       };
     } catch (error) {
-      console.error("Google login error:", error.response?.data || error.message);
+      console.error(
+        "Google login error:",
+        error.response?.data || error.message
+      );
       return {
         success: false,
         message: error.response?.data?.message || "Login failed",
@@ -69,7 +79,10 @@ export const AuthProvider = ({ children }) => {
         clearUser();
       }
     } catch (error) {
-      console.warn("Session fetch failed:", error.response?.data || error.message);
+      console.warn(
+        "Session fetch failed:",
+        error.response?.data || error.message
+      );
       clearUser();
     } finally {
       setAuthLoading(false);
@@ -82,7 +95,7 @@ export const AuthProvider = ({ children }) => {
         withCredentials: true,
       });
 
-      // console.log("Refreshed user data:", data); 
+      // console.log("Refreshed user data:", data);
 
       if (isVerified(data)) {
         storeUser(data);
@@ -90,13 +103,20 @@ export const AuthProvider = ({ children }) => {
         clearUser();
       }
     } catch (error) {
-      console.error("Failed to refresh user:", error.response?.data || error.message);
+      console.error(
+        "Failed to refresh user:",
+        error.response?.data || error.message
+      );
     }
   };
 
   const logout = async () => {
     try {
-      await axios.post(`${API_URL}/api/auth/logout`, {}, { withCredentials: true });
+      await axios.post(
+        `${API_URL}/api/auth/logout`,
+        {},
+        { withCredentials: true }
+      );
     } catch (error) {
       console.error("Logout error:", error.response?.data || error.message);
     } finally {

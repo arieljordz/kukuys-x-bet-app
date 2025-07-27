@@ -18,6 +18,13 @@ const transactionSchema = new mongoose.Schema(
     reference: { type: String },
     proofImage: { type: String },
 
+    // ✅ Withdrawal/Deposit Details
+    paymentDetails: {
+      accountNumber: String,
+      paymentType: String, // GCash, PayMaya, Bank Transfer, etc.
+      bankName: String,     // Optional unless Bank Transfer
+    },
+
     // ✅ Verification fields
     verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     verifiedAt: { type: Date },

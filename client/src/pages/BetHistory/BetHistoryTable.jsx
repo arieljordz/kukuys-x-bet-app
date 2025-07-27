@@ -130,7 +130,7 @@ const BetHistoryTable = ({ bets = [] }) => {
               <th className="text-center">Wagered Team</th>
               <th className="text-center">Bet</th>
               <th className="text-center">Odds</th>
-              <th className="text-center">Winner</th>
+              <th className="text-center">Match Winner</th>
               <th className="text-center">Status</th>
               <th className="text-center">Possible Payout</th>
               <th className="text-center">Placed At</th>

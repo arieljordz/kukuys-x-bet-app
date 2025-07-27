@@ -4,7 +4,7 @@ import { MatchStatusEnum, ResultsEnum } from "../../enums/enums";
 
 const MatchModal = ({ isOpen, onClose, form, onChange, onSubmit, editingId }) => {
   return (
-    <Modal show={isOpen} onHide={onClose}>
+    <Modal show={isOpen} onHide={onClose} backdrop="static">
       <Form onSubmit={onSubmit}>
         <Modal.Header closeButton>
           <Modal.Title>{editingId ? "Edit Match" : "Add Match"}</Modal.Title>

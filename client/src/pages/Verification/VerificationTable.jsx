@@ -35,6 +35,7 @@ const VerificationTable = ({
       <tr key={txn._id}>
         <td className="text-center align-middle">{index + 1}</td>
         <td className="text-center align-middle">{txn.user?.name || "N/A"}</td>
+        <td className="text-center align-middle">{txn.type?.toUpperCase()}</td>
         <td className="text-center align-middle">₱{txn.amount}</td>
         <td className="text-center align-middle">
           {txn.proofImage ? (
@@ -58,7 +59,7 @@ const VerificationTable = ({
         <td className="text-center align-middle">
           <button
             className="btn btn-sm btn-success mr-1"
-            onClick={() => onApprove?.(txn._id)}
+            onClick={() => onApprove?.(txn)}
             disabled={txn.status !== TransactionStatusEnum.PENDING}
             title="Approve"
           >
@@ -66,7 +67,7 @@ const VerificationTable = ({
           </button>
           <button
             className="btn btn-sm btn-danger"
-            onClick={() => onDecline?.(txn._id)}
+            onClick={() => onDecline?.(txn)}
             disabled={txn.status !== TransactionStatusEnum.PENDING}
             title="Decline"
           >
@@ -90,6 +91,7 @@ const VerificationTable = ({
                 #
               </th>
               <th className="text-center">User</th>
+              <th className="text-center">Type</th>
               <th className="text-center">Amount</th>
               <th className="text-center">Proof</th>
               <th className="text-center">Status</th>

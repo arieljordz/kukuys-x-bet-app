@@ -15,12 +15,24 @@ export const depositFunds = async (formData) => {
 };
 
 // Withdraw funds
-export const withdrawFunds = async (amount) => {
+export const withdrawFunds = async ({
+  amount,
+  paymentType,
+  accountNumber,
+  bankName,
+  remarks,
+}) => {
   try {
-    const res = await api.post("/api/transactions/withdraw", { amount });
+    const res = await api.post("/api/transactions/withdraw", {
+      amount,
+      paymentType,
+      accountNumber,
+      bankName,
+      remarks,
+    });
     return res.data;
   } catch (err) {
-    throw err.response?.data || { message: "Withdrawal failed." };
+    throw err.response?.data || { message: "Withdrawal request failed." };
   }
 };
 
@@ -40,19 +52,64 @@ export const getAllTransactions = async () => {
     const res = await api.get("/api/transactions/all");
     return res.data;
   } catch (err) {
-    throw err.response?.data || { message: "Failed to fetch all transactions." };
+    throw (
+      err.response?.data || { message: "Failed to fetch all transactions." }
+    );
   }
 };
 
-// Admin: Approve or decline a transaction
-export const verifyTransaction = async (transactionId, status, remarks = "") => {
+export const approveDeposit = async (transactionId, remarks = "") => {
   try {
-    const res = await api.put(`/api/transactions/verify/${transactionId}`, {
-      status,
-      remarks,
-    });
+    const res = await api.patch(
+      `/api/transactions/${transactionId}/approve-deposit`,
+      {
+        remarks,
+      }
+    );
     return res.data;
   } catch (err) {
-    throw err.response?.data || { message: "Failed to verify transaction." };
+    throw err.response?.data || { message: "Failed to approve deposit." };
+  }
+};
+
+export const rejectDeposit = async (transactionId, remarks = "") => {
+  try {
+    const res = await api.patch(
+      `/api/transactions/${transactionId}/reject-deposit`,
+      {
+        remarks,
+      }
+    );
+    return res.data;
+  } catch (err) {
+    throw err.response?.data || { message: "Failed to reject deposit." };
+  }
+};
+
+export const approveWithdrawal = async (transactionId, remarks = "") => {
+  try {
+    const res = await api.patch(
+      `/api/transactions/${transactionId}/approve-withdrawal`,
+      {
+        remarks,
+      }
+    );
+    return res.data;
+  } catch (err) {
+    throw err.response?.data || { message: "Failed to approve withdrawal." };
+  }
+};
+
+export const rejectWithdrawal = async (transactionId, remarks = "") => {
+  try {
+    const res = await api.patch(
+      `/api/transactions/${transactionId}/reject-withdrawal`,
+      {
+        remarks,
+      }
+    );
+    return res.data;
+  } catch (err) {
+    throw err.response?.data || { message: "Failed to reject withdrawal." };
   }
 };

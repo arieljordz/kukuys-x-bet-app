@@ -9,6 +9,12 @@ const paymentAccountSchema = new mongoose.Schema(
       required: true,
       enum: Object.values(PaymentAccountEnum),
     },
+    bankName: {
+      type: String,
+      required: function () {
+        return this.provider === PaymentAccountEnum.BANK_TRANSFER;
+      },
+    },
     accountName: {
       type: String,
       required: true,

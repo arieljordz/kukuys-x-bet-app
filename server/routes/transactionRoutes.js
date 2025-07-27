@@ -4,7 +4,10 @@ import {
   withdraw,
   getUserTransactions,
   getAllTransactions,
-  verifyTransaction,
+  approveDeposit,
+  rejectDeposit,
+  approveWithdrawal,
+  rejectWithdrawal
 } from "../controllers/transactionController.js";
 import { protect, adminOnly } from "../middlewares/authMiddleware.js";
 import upload from "../middlewares/uploadMiddleware.js";
@@ -15,6 +18,9 @@ router.post("/deposit", protect, upload.single("proofImage"), deposit);
 router.post("/withdraw", protect, withdraw);
 router.get("/my-transactions", protect, getUserTransactions);
 router.get("/all", protect, adminOnly, getAllTransactions); 
-router.put("/verify/:id", protect, adminOnly, verifyTransaction);
+router.patch("/:id/approve-deposit", protect, adminOnly, approveDeposit);
+router.patch("/:id/reject-deposit", protect, adminOnly, rejectDeposit);
+router.patch("/:id/approve-withdrawal", protect, adminOnly, approveWithdrawal);
+router.patch("/:id/reject-withdrawal", protect, adminOnly, rejectWithdrawal);
 
 export default router;

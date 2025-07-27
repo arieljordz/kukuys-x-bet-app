@@ -5,13 +5,15 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
+    username: { type: String, required: true, unique: true },
+    password: { type: String },
     role: {
       type: String,
       enum: Object.values(RoleEnum),
       default: RoleEnum.USER,
     },
     picture: { type: String },
-    password: { type: String },
+    phone: { type: String },
     isVerified: { type: Boolean, default: true },
     wallet: { type: Number, default: 0 },
   },

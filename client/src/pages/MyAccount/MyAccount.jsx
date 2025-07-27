@@ -70,7 +70,7 @@ function MyAccount() {
                     style={{ width: 100, height: 100 }}
                   />
                   <h5 className="mt-3">{form.name}</h5>
-                  <p className="text-muted">@{form.name}</p>
+                  <p className="text-muted">@{form.username}</p>
                 </div>
 
                 <Form>
@@ -89,8 +89,8 @@ function MyAccount() {
                     <Form.Label>Username</Form.Label>
                     <Form.Control
                       type="text"
-                      name="name"
-                      value={form.name || ""}
+                      name="username"
+                      value={form.username || ""}
                       onChange={handleChange}
                       disabled={!editMode}
                     />

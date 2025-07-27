@@ -1,5 +1,6 @@
 import Transaction from "../models/Transaction.js";
 import User from "../models/User.js";
+import WalletLog from "../models/WalletLog.js";
 import { TransactionTypeEnum, TransactionStatusEnum } from "../enums/enums.js";
 import cloudinary from "../config/cloudinary.js";
 
@@ -9,36 +10,32 @@ import cloudinary from "../config/cloudinary.js";
 export const deposit = async (req, res) => {
   try {
     const { amount, reference } = req.body;
-    const userId = req.user._id; // ✅ Use _id from middleware
+    const userId = req.user._id;
 
     const numericAmount = parseFloat(amount);
     if (!numericAmount || numericAmount <= 0) {
       return res.status(400).json({ message: "Invalid deposit amount." });
     }
 
-    let proofImage = null;
+    let proofImageUrl = null;
+    let proofImageId = null;
 
     if (req.file) {
       const result = await cloudinary.uploader.upload(req.file.path, {
         folder: "deposit_proofs",
       });
-
-      proofImage = {
-        url: result.secure_url,
-        public_id: result.public_id,
-      };
+      proofImageUrl = result.secure_url;
+      proofImageId = result.public_id;
     }
 
-    const transaction = new Transaction({
+    const transaction = await Transaction.create({
       user: userId,
       type: TransactionTypeEnum.DEPOSIT,
       amount: numericAmount,
       reference,
       status: TransactionStatusEnum.PENDING,
-      proofImage: proofImage?.url || null,
+      proofImage: proofImageUrl,
     });
-
-    await transaction.save();
 
     res.status(201).json({
       message: "Deposit request submitted successfully.",
@@ -55,31 +52,48 @@ export const deposit = async (req, res) => {
  */
 export const withdraw = async (req, res) => {
   try {
-    const { amount } = req.body;
-    const userId = req.user.userId;
+    const { amount, paymentType, accountNumber, bankName, remarks } = req.body;
+    const userId = req.user._id;
 
     const numericAmount = parseFloat(amount);
     if (!numericAmount || numericAmount <= 0) {
       return res.status(400).json({ message: "Invalid withdrawal amount." });
     }
 
+    if (!paymentType || !accountNumber) {
+      return res
+        .status(400)
+        .json({ message: "Payment type and account number are required." });
+    }
+
+    if (paymentType === "Bank Transfer" && !bankName?.trim()) {
+      return res
+        .status(400)
+        .json({ message: "Bank name is required for bank transfers." });
+    }
+
     const user = await User.findById(userId);
-    if (!user || user.balance < numericAmount) {
-      return res.status(400).json({ message: "Insufficient balance." });
+    if (!user || user.wallet < numericAmount) {
+      return res.status(400).json({ message: "Insufficient wallet balance." });
     }
 
     const transaction = new Transaction({
       user: userId,
       type: TransactionTypeEnum.WITHDRAW,
       amount: numericAmount,
-      status: TransactionStatusEnum.APPROVED,
+      status: TransactionStatusEnum.PENDING,
+      paymentDetails: {
+        paymentType,
+        accountNumber,
+        bankName: paymentType === "Bank Transfer" ? bankName : undefined,
+      },
+      remarks,
     });
 
     await transaction.save();
-    await User.findByIdAndUpdate(userId, { $inc: { balance: -numericAmount } });
 
     res.status(201).json({
-      message: "Withdrawal successful.",
+      message: "Withdrawal request submitted for approval.",
       transaction,
     });
   } catch (err) {
@@ -123,12 +137,9 @@ export const getAllTransactions = async (req, res) => {
   }
 };
 
-/**
- * @desc Admin: Approve or Decline a deposit transaction
- */
-export const verifyTransaction = async (req, res) => {
+export const approveDeposit = async (req, res) => {
   const { id } = req.params;
-  const { status, remarks } = req.body;
+  const { remarks } = req.body;
 
   try {
     const transaction = await Transaction.findById(id).populate("user");
@@ -137,33 +148,158 @@ export const verifyTransaction = async (req, res) => {
       return res.status(404).json({ message: "Transaction not found" });
     }
 
-    if (transaction.status !== "pending") {
+    if (transaction.status !== TransactionStatusEnum.PENDING) {
       return res.status(400).json({ message: "Transaction already processed" });
     }
 
-    transaction.status = status;
+    const user = transaction.user;
+    const beforeBalance = user.wallet;
+    user.wallet += transaction.amount;
+    const afterBalance = user.wallet;
+
+    await user.save();
+
+    // ✅ Wallet log
+    await WalletLog.create({
+      user: user._id,
+      type: "credit",
+      amount: transaction.amount,
+      beforeBalance,
+      afterBalance,
+      reference: transaction._id,
+      remarks: remarks || "Deposit approved",
+    });
+
+    // ✅ Update transaction
+    transaction.status = TransactionStatusEnum.APPROVED;
     transaction.remarks = remarks || "";
+    transaction.verifiedBy = req.user.userId;
+    transaction.verifiedAt = new Date();
     await transaction.save();
 
-    // ✅ If approved, update the user's wallet
-    if (status === "approved") {
-      const user = await User.findById(transaction.user._id);
-      user.wallet += transaction.amount;
-      await user.save();
-
-      // ✅ Emit socket event to notify frontend about wallet update
-      if (global.io) {
-        global.io.emit("walletUpdated", {
-          userId: user._id.toString(),
-          newBalance: user.wallet,
-        });
-      }
+    // ✅ Emit wallet update
+    if (global.io) {
+      global.io.emit("walletUpdated", {
+        userId: user._id.toString(),
+        newBalance: user.wallet,
+      });
     }
 
-    res.json({ message: `Transaction ${status} successfully.` });
+    res.json({ message: "Deposit approved successfully." });
   } catch (err) {
-    console.error("Verify error:", err);
+    console.error("Approve deposit error:", err);
     res.status(500).json({ message: "Server error" });
   }
 };
 
+export const rejectDeposit = async (req, res) => {
+  const { id } = req.params;
+  const { remarks } = req.body;
+
+  try {
+    const transaction = await Transaction.findById(id);
+
+    if (!transaction) {
+      return res.status(404).json({ message: "Transaction not found" });
+    }
+
+    if (transaction.status !== TransactionStatusEnum.PENDING) {
+      return res.status(400).json({ message: "Transaction already processed" });
+    }
+
+    transaction.status = TransactionStatusEnum.REJECTED;
+    transaction.remarks = remarks || "Rejected by admin";
+    transaction.verifiedBy = req.user.userId;
+    transaction.verifiedAt = new Date();
+    await transaction.save();
+
+    res.json({ message: "Deposit rejected successfully." });
+  } catch (err) {
+    console.error("Reject deposit error:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+export const approveWithdrawal = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    console.log("id:", id);
+
+    const transaction = await Transaction.findById(id).populate("user");
+    if (!transaction || transaction.type !== "withdraw") {
+      return res.status(404).json({ message: "Withdrawal not found" });
+    }
+
+    if (transaction.status !== TransactionStatusEnum.PENDING) {
+      return res.status(400).json({ message: "Already processed" });
+    }
+
+    const user = transaction.user;
+
+    if (user.wallet < transaction.amount) {
+      return res.status(400).json({ message: "Insufficient wallet balance" });
+    }
+
+    const beforeBalance = Number(user.wallet);
+    const amount = Number(transaction.amount);
+    const afterBalance = beforeBalance - amount;
+    user.wallet = afterBalance;
+
+    await user.save();
+
+    transaction.status = TransactionStatusEnum.APPROVED;
+    transaction.verifiedBy = req.user.userId;
+    transaction.verifiedAt = new Date();
+    await transaction.save();
+
+    // ✅ Create wallet log
+    await WalletLog.create({
+      user: user._id,
+      type: "debit",
+      amount: transaction.amount,
+      beforeBalance,
+      afterBalance,
+      reference: transaction._id,
+      remarks: "Withdrawal approved",
+    });
+
+    res.status(200).json({ message: "Withdrawal approved", transaction });
+  } catch (err) {
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+};
+
+export const rejectWithdrawal = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { remarks } = req.body;
+
+    const transaction = await Transaction.findById(id);
+    if (!transaction || transaction.type !== "withdraw") {
+      return res.status(404).json({ message: "Withdrawal not found" });
+    }
+
+    if (transaction.status !== TransactionStatusEnum.PENDING) {
+      return res.status(400).json({ message: "Withdrawal already processed" });
+    }
+
+    transaction.status = TransactionStatusEnum.REJECTED;
+    transaction.verifiedBy = req.user.userId;
+    transaction.verifiedAt = new Date();
+    transaction.remarks = remarks || "Rejected by admin";
+    await transaction.save();
+
+    res.status(200).json({ message: "Withdrawal rejected", transaction });
+  } catch (err) {
+    res.status(500).json({ message: "Server error", error: err.message });
+  }
+};
+
+export const getWalletLogs = async (req, res) => {
+  const { userId } = req.params;
+
+  const logs = await WalletLog.find({ user: userId }).sort({ createdAt: -1 });
+
+  res.status(200).json(logs);
+};

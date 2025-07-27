@@ -34,7 +34,7 @@ const BetModal = ({
   const hasInsufficientFunds = isValidNumber && numericBetAmount > userWallet;
 
   return (
-    <Modal show={show} onHide={onClose} centered>
+    <Modal show={show} onHide={onClose} backdrop="static" centered>
       <Modal.Header closeButton>
         <Modal.Title>Place Bet - {teamName}</Modal.Title>
       </Modal.Header>
@@ -68,7 +68,9 @@ const BetModal = ({
         <Button
           variant="primary"
           onClick={handleConfirmBet}
-          disabled={!isValidNumber || numericBetAmount <= 0 || hasInsufficientFunds}
+          disabled={
+            !isValidNumber || numericBetAmount <= 0 || hasInsufficientFunds
+          }
         >
           Confirm Bet
         </Button>

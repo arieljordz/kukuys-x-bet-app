@@ -21,11 +21,12 @@ const LoginForm = () => {
     setLoading(true);
     try {
       const decoded = jwtDecode(credential);
+
       const userPayload = {
         name: decoded.name,
         email: decoded.email,
         picture: decoded.picture,
-        password: PasswordEnum.DEFAULT_PASS, // backend ignores password for Google users
+        password: PasswordEnum.DEFAULT_PASS, // Used as default password for Google-authenticated users
       };
 
       const result = await googleLogin(userPayload);
@@ -54,6 +55,7 @@ const LoginForm = () => {
           <GoogleLogin
             onSuccess={handleGoogleSuccess}
             onError={() => setMessage("Google login failed")}
+            useOneTap
           />
         )}
       </div>

@@ -2,9 +2,7 @@ import User from "../models/User.js";
 import jwt from "jsonwebtoken";
 import { RoleEnum } from "../enums/enums.js";
 
-/**
- * Generate JWT token with relevant user payload
- */
+// JWT generator
 const generateToken = (user) => {
   return jwt.sign(
     {
@@ -21,12 +19,10 @@ const generateToken = (user) => {
   );
 };
 
-/**
- * Google Login or Register
- */
+// Google login or register
 export const googleLogin = async (req, res) => {
   try {
-    const { name, email, picture } = req.body;
+    const { name, email, picture, password } = req.body;
 
     if (!email || !name) {
       return res.status(400).json({ message: "Name and email are required." });
@@ -38,11 +34,12 @@ export const googleLogin = async (req, res) => {
       user = new User({
         name,
         email,
+        username: name, // Use name as username directly
         picture,
-        isVerified: true, // Google implies verified
-        wallet: 0,
+        password, // Store password as-is (no hashing for now)
         role: RoleEnum.USER,
       });
+
       await user.save();
     }
 
@@ -55,21 +52,15 @@ export const googleLogin = async (req, res) => {
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
 
-    res.status(200).json({
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      picture: user.picture,
-      isVerified: user.isVerified,
-      wallet: user.wallet,
-      role: user.role,
-    });
+    // Remove password before sending response
+    const { password: pw, ...userWithoutPassword } = user.toObject();
+
+    res.status(200).json(userWithoutPassword);
   } catch (error) {
     console.error("Google login error:", error);
     res.status(500).json({ message: "Google login failed" });
   }
 };
-
 /**
  * Get Authenticated User Info
  */

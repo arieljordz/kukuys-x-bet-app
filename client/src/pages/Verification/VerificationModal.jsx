@@ -5,7 +5,7 @@ const VerificationModal = ({ isOpen, onClose, proofUrl }) => {
   if (!proofUrl) return null;
 
   return (
-    <Modal show={isOpen} onHide={onClose} size="md" centered>
+    <Modal show={isOpen} onHide={onClose} backdrop="static" size="md" centered>
       <Modal.Header closeButton>
         <Modal.Title>Proof of Payment</Modal.Title>
       </Modal.Header>

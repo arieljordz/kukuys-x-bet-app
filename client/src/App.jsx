@@ -13,7 +13,7 @@ import LoginPage from "./pages/Login/LoginPage";
 import PlaceBet from "./pages/PlaceBet/PlaceBet";
 import BetHistoryPage from "./pages/BetHistory/BetHistoryPage";
 import DepositFundsPage from "./pages/DepositFunds/DepositFundsPage";
-import WithdrawFunds from "./pages/WithdrawFunds/WithdrawFunds";
+import WithdrawFundsPage from "./pages/WithdrawFunds/WithdrawFundsPage";
 import VerificationPage from "./pages/Verification/VerificationPage";
 import ManageMatchesPage from "./pages/ManageMatches/ManageMatchesPage";
 import PaymentAccountsPage from "./pages/PaymentAccounts/PaymentAccountsPage";
@@ -34,7 +34,7 @@ function App() {
             <Route path="/place-bet" element={<PlaceBet />} />
             <Route path="/bet-history" element={<BetHistoryPage />} />
             <Route path="/deposit-funds" element={<DepositFundsPage />} />
-            <Route path="/withdraw-funds" element={<WithdrawFunds />} />
+            <Route path="/withdraw-funds" element={<WithdrawFundsPage />} />
             <Route path="/manage-verification" element={<VerificationPage />} />
             <Route path="/manage-matches" element={<ManageMatchesPage />} />
             <Route path="/payment-accounts" element={<PaymentAccountsPage />} />

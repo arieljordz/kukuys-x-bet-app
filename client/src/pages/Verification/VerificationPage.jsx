@@ -1,3 +1,4 @@
+// Updated VerificationPage with separated deposit/withdrawal services
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { Card } from "react-bootstrap";
@@ -5,7 +6,10 @@ import Swal from "sweetalert2";
 import { useAuth } from "../../context/AuthContext";
 import {
   getAllTransactions,
-  verifyTransaction,
+  approveDeposit,
+  rejectDeposit,
+  approveWithdrawal,
+  rejectWithdrawal,
 } from "../../services/transactionService";
 import VerificationTable from "./VerificationTable";
 import VerificationModal from "./VerificationModal";
@@ -40,10 +44,12 @@ const VerificationPage = () => {
     }
   };
 
-  const handleVerify = async (id, newStatus) => {
+  const handleVerify = async (txn, newStatus) => {
+    const isWithdrawal = txn.type === "withdrawal";
+
     if (newStatus === "approved") {
       const result = await Swal.fire({
-        title: "Approve Deposit?",
+        title: `Approve ${isWithdrawal ? "Withdrawal" : "Deposit"}?`,
         text: "Are you sure you want to approve this transaction?",
         icon: "question",
         showCancelButton: true,
@@ -53,20 +59,22 @@ const VerificationPage = () => {
       if (!result.isConfirmed) return;
 
       try {
-        await verifyTransaction(id, newStatus);
-        toast.success(`Transaction ${newStatus}.`);
-        fetchTransactions();
-        await refreshUser(); // ✅ Make sure wallet is updated in UI
-      } catch (err) {
-        toast.error(err?.message || "Failed to update status.");
-      }
+        isWithdrawal
+          ? await approveWithdrawal(txn._id)
+          : await approveDeposit(txn._id);
 
+        toast.success(`Transaction approved.`);
+        fetchTransactions();
+        await refreshUser();
+      } catch (err) {
+        toast.error(err?.message || "Failed to approve.");
+      }
       return;
     }
 
     if (newStatus === "declined") {
       const { value: remarks } = await Swal.fire({
-        title: "Decline Deposit",
+        title: `Decline ${isWithdrawal ? "Withdrawal" : "Deposit"}`,
         input: "textarea",
         inputLabel: "Remarks",
         inputPlaceholder: "Enter reason for declining...",
@@ -81,14 +89,16 @@ const VerificationPage = () => {
       if (!remarks) return;
 
       try {
-        await verifyTransaction(id, newStatus, remarks);
-        toast.success(`Transaction ${newStatus}.`);
-        fetchTransactions();
-        await refreshUser(); // Optional, no wallet change, but fine to call
-      } catch (err) {
-        toast.error(err?.message || "Failed to update status.");
-      }
+        isWithdrawal
+          ? await rejectWithdrawal(txn._id, remarks)
+          : await rejectDeposit(txn._id, remarks);
 
+        toast.success(`Transaction declined.`);
+        fetchTransactions();
+        await refreshUser();
+      } catch (err) {
+        toast.error(err?.message || "Failed to decline.");
+      }
       return;
     }
   };
@@ -118,7 +128,7 @@ const VerificationPage = () => {
           <div className="col-md-10">
             <Card className="shadow">
               <div className="card-header bg-primary text-white">
-                <h5 className="mb-0">Manage Deposit Verifications</h5>
+                <h5 className="mb-0">Manage Deposit & Withdrawal Verifications</h5>
               </div>
               <div className="card-body">
                 <SearchBar
@@ -134,8 +144,8 @@ const VerificationPage = () => {
 
                 <VerificationTable
                   transactions={currentItems}
-                  onApprove={(id) => handleVerify(id, "approved")}
-                  onDecline={(id) => handleVerify(id, "declined")}
+                  onApprove={(txn) => handleVerify(txn, "approved")}
+                  onDecline={(txn) => handleVerify(txn, "declined")}
                   onProofClick={handleProofClick}
                   statusColorMap={statusColorMap}
                 />

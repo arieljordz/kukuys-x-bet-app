@@ -24,6 +24,11 @@ const MatchTable = ({ matches = [], onEdit, onDelete }) => {
     );
   };
 
+  const getWinnerTeamName = (match) => {
+    if (!match || !match.result) return "UNKNOWN";
+    return match[match.result] || "UNKNOWN";
+  };
+
   const renderRows = () => {
     if (matches.length === 0) {
       return (
@@ -41,9 +46,13 @@ const MatchTable = ({ matches = [], onEdit, onDelete }) => {
         <td className="text-center align-middle">{match.teamA}</td>
         <td className="text-center align-middle">{match.teamB}</td>
         <td className="text-center align-middle">BO{match.bestOf}</td>
-        <td className="text-center align-middle">{formatDateTime(match.startTime)}</td>
-        <td className="text-center align-middle">{renderStatusBadge(match.status)}</td>
-        <td className="text-center align-middle">{match.result || "-"}</td>
+        <td className="text-center align-middle">
+          {formatDateTime(match.startTime)}
+        </td>
+        <td className="text-center align-middle">
+          {renderStatusBadge(match.status)}
+        </td>
+        <td className="text-center align-middle">{getWinnerTeamName(match)}</td>
         <td className="text-center align-middle">
           <button
             className="btn btn-sm btn-warning mr-1"
@@ -74,14 +83,18 @@ const MatchTable = ({ matches = [], onEdit, onDelete }) => {
         <table className="table table-bordered table-hover mb-0">
           <thead className="thead-light">
             <tr>
-              <th className="text-center" style={{ width: "40px" }}>#</th>
+              <th className="text-center" style={{ width: "40px" }}>
+                #
+              </th>
               <th className="text-center">Team A</th>
               <th className="text-center">Team B</th>
               <th className="text-center">Best Of</th>
               <th className="text-center">Start Time</th>
               <th className="text-center">Status</th>
-              <th className="text-center">Result</th>
-              <th className="text-center" style={{ width: "110px" }}>Actions</th>
+              <th className="text-center">Match Winner</th>
+              <th className="text-center" style={{ width: "110px" }}>
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody>{renderRows()}</tbody>

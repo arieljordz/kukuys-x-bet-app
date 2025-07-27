@@ -15,6 +15,7 @@ export const StatusEnum = Object.freeze({
 export const PaymentAccountEnum = Object.freeze({
   GCASH: "GCash",
   PAYMAYA: "PayMaya",
+  BANK_TRANSFER: "Bank Transfer",
 });
 
 export const TransactionTypeEnum = Object.freeze({

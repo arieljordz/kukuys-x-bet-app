@@ -33,6 +33,7 @@ const PaymentAccountTable = ({
       <tr key={account._id}>
         <td className="text-center align-middle">{index + 1}</td>
         <td className="text-center align-middle">{account.provider}</td>
+        <td className="text-center align-middle">{account.bankName || "-"}</td>
         <td className="text-center align-middle">{account.accountName}</td>
         <td className="text-center align-middle">{account.accountNumber}</td>
         <td className="text-center align-middle">
@@ -71,13 +72,18 @@ const PaymentAccountTable = ({
         <table className="table table-bordered table-hover mb-0">
           <thead className="thead-light">
             <tr>
-              <th className="text-center" style={{ width: "50px" }}>#</th>
+              <th className="text-center" style={{ width: "50px" }}>
+                #
+              </th>
               <th className="text-center">Provider</th>
+              <th className="text-center">Bank Name</th>
               <th className="text-center">Account Name</th>
               <th className="text-center">Account Number</th>
               <th className="text-center">Status</th>
               <th className="text-center">Created At</th>
-              <th className="text-center" style={{ width: "120px" }}>Actions</th>
+              <th className="text-center" style={{ width: "120px" }}>
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody>{renderRows()}</tbody>
