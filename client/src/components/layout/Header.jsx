@@ -47,7 +47,7 @@ const Header = () => {
           </button>
         </li>
         {/* Theme Toggle */}
-        <li className="nav-item">
+        <li className="nav-item pr-2">
           <ThemeToggle />
         </li>
       </ul>

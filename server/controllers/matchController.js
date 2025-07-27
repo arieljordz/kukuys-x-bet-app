@@ -1,16 +1,12 @@
 import Match from "../models/Match.js";
-import Bet from "../models/Bet.js";
-import User from "../models/User.js";
-import { ResultsEnum, BetStatusEnum, MatchStatusEnum } from "../enums/enums.js";
+import { MatchStatusEnum } from "../enums/enums.js";
 import {
   handleUpcomingMatch,
   handleOngoingMatch,
   handleCompletedMatch,
 } from "../utils/matchUtils.js";
-import { verifyTokenAndGetUser } from "../utils/authUtils.js";
 
 // @desc    Get all matches
-// @route   GET /api/matches
 export const getAllMatches = async (req, res) => {
   try {
     const matches = await Match.find().sort({ createdAt: -1 });
@@ -20,15 +16,9 @@ export const getAllMatches = async (req, res) => {
   }
 };
 
-// @desc    Create a new match
-// @route   POST /api/matches
+// @desc    Create a new match (admin only)
 export const createMatch = async (req, res) => {
   try {
-    const user = await verifyTokenAndGetUser(req); // ✅ Manual protect
-    if (user.role !== "admin") {
-      return res.status(403).json({ message: "Forbidden - Admins only" });
-    }
-
     const { teamA, teamB, bestOf, startTime, isActive = true } = req.body;
 
     const match = new Match({
@@ -51,15 +41,9 @@ export const createMatch = async (req, res) => {
   }
 };
 
-// @desc    Update match (including result and isActive)
-// @route   PUT /api/matches/:id
+// @desc    Update match result/status/isActive (admin only)
 export const updateMatchResult = async (req, res) => {
   try {
-    const user = await verifyTokenAndGetUser(req);
-    if (user.role !== "admin") {
-      return res.status(403).json({ message: "Forbidden - Admins only" });
-    }
-
     const { teamA, teamB, bestOf, result, status, isActive } = req.body;
     const match = await Match.findById(req.params.id);
     if (!match) return res.status(404).json({ message: "Match not found" });
@@ -69,7 +53,7 @@ export const updateMatchResult = async (req, res) => {
     switch (status) {
       case MatchStatusEnum.UPCOMING:
         updatedMatch = await handleUpcomingMatch(match, { teamA, teamB, bestOf, status, isActive });
-        return res.status(200).json({ message: "Match updated (UPCOMING).", match: updatedMatch });
+        return res.status(200).json({ message: "Match updated (UPCOMING)", match: updatedMatch });
 
       case MatchStatusEnum.ONGOING:
         updatedMatch = await handleOngoingMatch(match, isActive);
@@ -80,22 +64,17 @@ export const updateMatchResult = async (req, res) => {
         return res.status(200).json({ message: "Match completed and bets settled.", match: updatedMatch });
 
       default:
-        return res.status(400).json({ message: "Unhandled match status." });
+        return res.status(400).json({ message: "Invalid match status." });
     }
   } catch (err) {
-    console.error("Error updating match result:", err);
+    console.error("Error updating match:", err);
     res.status(400).json({ message: "Failed to update match.", error: err.message });
   }
 };
 
-// Delete a match
+// @desc    Delete a match (admin only)
 export const deleteMatch = async (req, res) => {
   try {
-    const user = await verifyTokenAndGetUser(req);
-    if (user.role !== "admin") {
-      return res.status(403).json({ message: "Forbidden - Admins only" });
-    }
-
     const match = await Match.findByIdAndDelete(req.params.id);
     if (!match) {
       return res.status(404).json({ message: "Match not found" });
@@ -108,12 +87,11 @@ export const deleteMatch = async (req, res) => {
 };
 
 // @desc    Get all active matches
-// @route   GET /api/matches/active
 export const getActiveMatches = async (req, res) => {
   try {
     const matches = await Match.find({
       isActive: true,
-      status: { $in: ["upcoming", "ongoing"] },
+      status: { $in: [MatchStatusEnum.UPCOMING, MatchStatusEnum.ONGOING] },
     }).sort({ startTime: 1 });
 
     res.status(200).json(matches);
