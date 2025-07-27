@@ -46,7 +46,9 @@ const VerificationPage = () => {
   };
 
   const handleVerify = async (txn, newStatus) => {
-    const isWithdrawal = txn.type === "withdrawal";
+    const isWithdrawal = txn.type === "withdraw";
+
+    // console.log("type:",txn.type);
 
     if (newStatus === "approved") {
       const result = await Swal.fire({

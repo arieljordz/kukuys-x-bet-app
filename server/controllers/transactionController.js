@@ -4,13 +4,10 @@ import WalletLog from "../models/WalletLog.js";
 import { TransactionTypeEnum, TransactionStatusEnum } from "../enums/enums.js";
 import cloudinary from "../config/cloudinary.js";
 
-/**
- * @desc Deposit funds (with optional Cloudinary image upload)
- */
 export const deposit = async (req, res) => {
   try {
     const { amount, reference } = req.body;
-    const userId = req.user.userId;
+    const userId = req.user._id; 
 
     const numericAmount = parseFloat(amount);
     if (!numericAmount || numericAmount <= 0) {
@@ -47,13 +44,10 @@ export const deposit = async (req, res) => {
   }
 };
 
-/**
- * @desc Withdraw funds (auto-approved)
- */
 export const withdraw = async (req, res) => {
   try {
     const { amount, paymentType, accountNumber, bankName, remarks } = req.body;
-    const userId = req.user.userId;
+    const userId = req.user._id; 
 
     const numericAmount = parseFloat(amount);
     if (!numericAmount || numericAmount <= 0) {
@@ -102,12 +96,9 @@ export const withdraw = async (req, res) => {
   }
 };
 
-/**
- * @desc Get logged-in user's transaction history
- */
 export const getUserTransactions = async (req, res) => {
   try {
-    const userId = req.user.userId;
+    const userId = req.user._id; 
 
     const transactions = await Transaction.find({ user: userId })
       .sort({ createdAt: -1 })
@@ -120,9 +111,6 @@ export const getUserTransactions = async (req, res) => {
   }
 };
 
-/**
- * @desc Admin: Get all transactions
- */
 export const getAllTransactions = async (req, res) => {
   try {
     const transactions = await Transaction.find()
@@ -241,6 +229,8 @@ export const approveWithdrawal = async (req, res) => {
 
     const beforeBalance = user.wallet;
     const amount = transaction.amount;
+    console.log("beforeBalance:", beforeBalance);
+    console.log("amount:", amount);
     const afterBalance = beforeBalance - amount;
 
     user.wallet = afterBalance;
