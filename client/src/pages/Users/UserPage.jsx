@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Card } from "react-bootstrap";
 import SearchBar from "../../components/common/SearchBar";
 import PaginationControls from "../../components/common/PaginationControls";
-import { getUsers } from "../../services/userService"; 
-import UserTable from "./UserTable"; 
+import { getUsers } from "../../services/userService";
+import UserTable from "./UserTable";
 import { toast } from "react-toastify";
 
 const UserPage = () => {
@@ -33,9 +33,11 @@ const UserPage = () => {
   );
 
   const totalItems = filteredUsers.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const resolvedItemsPerPage =
+    itemsPerPage === "All" ? totalItems : parseInt(itemsPerPage, 10);
+  const totalPages = Math.ceil(totalItems / resolvedItemsPerPage);
+  const indexOfLastItem = currentPage * resolvedItemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - resolvedItemsPerPage;
   const currentItems = filteredUsers.slice(indexOfFirstItem, indexOfLastItem);
 
   return (
@@ -52,9 +54,7 @@ const UserPage = () => {
                   searchTerm={searchTerm}
                   onSearchChange={setSearchTerm}
                   itemsPerPage={itemsPerPage}
-                  onItemsPerPageChange={(val) =>
-                    setItemsPerPage(val === "All" ? totalItems : parseInt(val, 10))
-                  }
+                  onItemsPerPageChange={(val) => setItemsPerPage(val)}
                 />
 
                 <UserTable users={currentItems} />

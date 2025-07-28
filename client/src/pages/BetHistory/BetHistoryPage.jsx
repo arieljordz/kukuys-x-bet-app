@@ -32,15 +32,18 @@ const BetHistoryPage = () => {
     }
   };
 
-  const filteredBets = bets.filter((bet) =>
-    bet.match?.teamA.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    bet.match?.teamB.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredBets = bets.filter(
+    (bet) =>
+      bet.match?.teamA.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      bet.match?.teamB.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const totalItems = filteredBets.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const resolvedItemsPerPage =
+    itemsPerPage === "All" ? totalItems : parseInt(itemsPerPage, 10);
+  const totalPages = Math.ceil(totalItems / resolvedItemsPerPage);
+  const indexOfLastItem = currentPage * resolvedItemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - resolvedItemsPerPage;
   const currentItems = filteredBets.slice(indexOfFirstItem, indexOfLastItem);
 
   return (
@@ -57,9 +60,7 @@ const BetHistoryPage = () => {
                   searchTerm={searchTerm}
                   onSearchChange={setSearchTerm}
                   itemsPerPage={itemsPerPage}
-                  onItemsPerPageChange={(val) =>
-                    setItemsPerPage(val === "All" ? totalItems : parseInt(val, 10))
-                  }
+                  onItemsPerPageChange={(val) => setItemsPerPage(val)}
                 />
 
                 <BetHistoryTable

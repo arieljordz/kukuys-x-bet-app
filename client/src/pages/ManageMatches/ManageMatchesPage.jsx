@@ -117,9 +117,11 @@ const ManageMatchesPage = () => {
   );
 
   const totalItems = filteredMatches.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const resolvedItemsPerPage =
+    itemsPerPage === "All" ? totalItems : parseInt(itemsPerPage, 10);
+  const totalPages = Math.ceil(totalItems / resolvedItemsPerPage);
+  const indexOfLastItem = currentPage * resolvedItemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - resolvedItemsPerPage;
   const currentItems = filteredMatches.slice(indexOfFirstItem, indexOfLastItem);
 
   return (
@@ -149,11 +151,7 @@ const ManageMatchesPage = () => {
                   searchTerm={searchTerm}
                   onSearchChange={setSearchTerm}
                   itemsPerPage={itemsPerPage}
-                  onItemsPerPageChange={(val) =>
-                    setItemsPerPage(
-                      val === "All" ? totalItems : parseInt(val, 10)
-                    )
-                  }
+                  onItemsPerPageChange={(val) => setItemsPerPage(val)}
                 />
 
                 <MatchTable
