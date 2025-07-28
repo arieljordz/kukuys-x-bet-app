@@ -42,6 +42,7 @@ const UserTable = ({ users = [] }) => {
         <td className="text-center align-middle">{index + 1}</td>
         <td className="align-middle">{user.name}</td>
         <td className="align-middle">{user.email}</td>
+        <td className="align-middle">{user.phone}</td>
         <td className="text-center align-middle">{renderRoleBadge(user.role)}</td>
         <td className="text-center align-middle">₱{user.wallet?.toFixed(2)}</td>
         <td className="text-center align-middle">{formatDateTime(user.createdAt)}</td>
@@ -62,6 +63,7 @@ const UserTable = ({ users = [] }) => {
               <th className="text-center" style={{ width: "40px" }}>#</th>
               <th className="text-center">Name</th>
               <th className="text-center">Email</th>
+              <th className="text-center">Phone</th>
               <th className="text-center">Role</th>
               <th className="text-center">Wallet</th>
               <th className="text-center">Registered</th>

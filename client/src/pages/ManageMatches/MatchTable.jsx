@@ -29,6 +29,18 @@ const MatchTable = ({ matches = [], onEdit, onDelete }) => {
     return match[match.result] || "UNKNOWN";
   };
 
+  const renderPlayers = (players) => {
+    return (
+      <ul className="list-unstyled mb-0">
+        {players?.map((p, i) => (
+          <li key={i}>
+            {p.name} - {p.role}
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
   const renderRows = () => {
     if (matches.length === 0) {
       return (
@@ -43,8 +55,14 @@ const MatchTable = ({ matches = [], onEdit, onDelete }) => {
     return matches.map((match, index) => (
       <tr key={match._id}>
         <td className="text-center align-middle">{index + 1}</td>
-        <td className="text-center align-middle">{match.teamA}</td>
-        <td className="text-center align-middle">{match.teamB}</td>
+        <td className="align-middle text-center">
+          <strong>{match.teamA}</strong>
+          {renderPlayers(match.teamAPlayers)}
+        </td>
+        <td className="align-middle text-center">
+          <strong>{match.teamB}</strong>
+          {renderPlayers(match.teamBPlayers)}
+        </td>
         <td className="text-center align-middle">BO{match.bestOf}</td>
         <td className="text-center align-middle">
           {formatDateTime(match.startTime)}

@@ -5,9 +5,9 @@ const MatchCard = ({ match, matchBets, onBetClick }) => {
   const isBettingOpen = match.status === "upcoming";
   const matchBetData = matchBets?.[match._id] || {};
 
-//   console.log("match._id:", match._id);
-//   console.log("matchBets:", matchBets);
-//   console.log("Data for this match:", matchBets[match._id]);
+  //   console.log("match._id:", match._id);
+  //   console.log("matchBets:", matchBets);
+  //   console.log("Data for this match:", matchBets[match._id]);
 
   return (
     <div className="col-md-8 mb-4">
@@ -30,7 +30,15 @@ const MatchCard = ({ match, matchBets, onBetClick }) => {
                 className={`col-md-6 ${index === 0 ? "border-end" : ""}`}
               >
                 <h5>{team}</h5>
-                <p>
+                {(team === match.teamA
+                  ? match.teamAPlayers
+                  : match.teamBPlayers
+                )?.map((player, i) => (
+                  <p key={i} className="mb-0 text-muted small">
+                    {player.name} - {player.role}
+                  </p>
+                ))}
+                <p className="mt-3">
                   Total Bet: <strong>₱{totalBet.toFixed(2)}</strong>
                 </p>
                 <p>

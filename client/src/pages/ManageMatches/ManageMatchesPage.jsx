@@ -21,6 +21,8 @@ const initialForm = {
   startTime: "",
   status: MatchStatusEnum.UPCOMING,
   result: null,
+  teamAPlayers: [],
+  teamBPlayers: [],
 };
 
 const ManageMatchesPage = () => {
@@ -53,7 +55,12 @@ const ManageMatchesPage = () => {
   };
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    console.log("e.target:", e.target);
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -66,9 +73,7 @@ const ManageMatchesPage = () => {
         await createMatch(form);
         toast.success("Match created.");
       }
-      setForm(initialForm);
-      setEditingId(null);
-      setIsModalOpen(false);
+      resetForm();
       fetchMatches();
     } catch {
       toast.error("Action failed.");
@@ -79,6 +84,7 @@ const ManageMatchesPage = () => {
     const formattedStartTime = new Date(match.startTime)
       .toISOString()
       .slice(0, 16);
+
     setForm({
       ...match,
       startTime: formattedStartTime,
@@ -102,12 +108,17 @@ const ManageMatchesPage = () => {
       try {
         await deleteMatch(id);
         fetchMatches();
-
         Swal.fire("Deleted!", "The match has been deleted.", "success");
       } catch {
         Swal.fire("Failed", "Delete failed.", "error");
       }
     }
+  };
+
+  const resetForm = () => {
+    setForm(initialForm);
+    setEditingId(null);
+    setIsModalOpen(false);
   };
 
   const filteredMatches = matches.filter((match) =>
@@ -138,8 +149,7 @@ const ManageMatchesPage = () => {
                   <button
                     className="btn btn-primary"
                     onClick={() => {
-                      setForm(initialForm);
-                      setEditingId(null);
+                      resetForm();
                       setIsModalOpen(true);
                     }}
                   >
@@ -151,7 +161,7 @@ const ManageMatchesPage = () => {
                   searchTerm={searchTerm}
                   onSearchChange={setSearchTerm}
                   itemsPerPage={itemsPerPage}
-                  onItemsPerPageChange={(val) => setItemsPerPage(val)}
+                  onItemsPerPageChange={setItemsPerPage}
                 />
 
                 <MatchTable
@@ -178,6 +188,7 @@ const ManageMatchesPage = () => {
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           form={form}
+          setForm={setForm}
           onChange={handleChange}
           onSubmit={handleSubmit}
           editingId={editingId}

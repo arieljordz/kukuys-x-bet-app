@@ -86,3 +86,8 @@ body.dark-mode select::placeholder {
 .cursor-pointer {
   cursor: pointer !important;
 }
+
+.text-muted.small {
+  font-size: 0.8rem;
+  line-height: 1.2;
+}

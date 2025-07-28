@@ -4,13 +4,24 @@ import User from "../models/User.js";
 import { computePayoutOdds } from "./oddsUtils.js";
 
 export const handleUpcomingMatch = async (match, data) => {
-  Object.assign(match, {
-    teamA: data.teamA,
-    teamB: data.teamB,
-    bestOf: data.bestOf,
-    status: data.status,
-    isActive: data.isActive,
-  });
+  const {
+    teamA,
+    teamB,
+    teamAPlayers,
+    teamBPlayers,
+    bestOf,
+    status,
+    isActive,
+  } = data;
+
+  match.teamA = teamA;
+  match.teamB = teamB;
+  match.teamAPlayers = teamAPlayers || match.teamAPlayers;
+  match.teamBPlayers = teamBPlayers || match.teamBPlayers;
+  match.bestOf = bestOf;
+  match.status = status;
+  match.isActive = isActive;
+
   await match.save();
   return match;
 };

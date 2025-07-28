@@ -6,7 +6,7 @@ import {
   handleCompletedMatch,
 } from "../utils/matchUtils.js";
 
-// @desc    Get all matches
+// Get all matches
 export const getAllMatches = async (req, res) => {
   try {
     const matches = await Match.find().sort({ createdAt: -1 });
@@ -16,14 +16,24 @@ export const getAllMatches = async (req, res) => {
   }
 };
 
-// @desc    Create a new match (admin only)
+// Create a new match (admin only)
 export const createMatch = async (req, res) => {
   try {
-    const { teamA, teamB, bestOf, startTime, isActive = true } = req.body;
+    const {
+      teamA,
+      teamB,
+      teamAPlayers,
+      teamBPlayers,
+      bestOf,
+      startTime,
+      isActive = true,
+    } = req.body;
 
     const match = new Match({
       teamA,
       teamB,
+      teamAPlayers,
+      teamBPlayers,
       bestOf,
       teamAOdds: null,
       teamBOdds: null,
@@ -41,10 +51,20 @@ export const createMatch = async (req, res) => {
   }
 };
 
-// @desc    Update match result/status/isActive (admin only)
+// Update match result/status/isActive (admin only)
 export const updateMatchResult = async (req, res) => {
   try {
-    const { teamA, teamB, bestOf, result, status, isActive } = req.body;
+    const {
+      teamA,
+      teamB,
+      teamAPlayers,
+      teamBPlayers,
+      bestOf,
+      result,
+      status,
+      isActive,
+    } = req.body;
+
     const match = await Match.findById(req.params.id);
     if (!match) return res.status(404).json({ message: "Match not found" });
 
@@ -52,16 +72,32 @@ export const updateMatchResult = async (req, res) => {
 
     switch (status) {
       case MatchStatusEnum.UPCOMING:
-        updatedMatch = await handleUpcomingMatch(match, { teamA, teamB, bestOf, status, isActive });
-        return res.status(200).json({ message: "Match updated (UPCOMING)", match: updatedMatch });
+        updatedMatch = await handleUpcomingMatch(match, {
+          teamA,
+          teamB,
+          teamAPlayers,
+          teamBPlayers,
+          bestOf,
+          status,
+          isActive,
+        });
+        return res
+          .status(200)
+          .json({ message: "Match updated (UPCOMING)", match: updatedMatch });
 
       case MatchStatusEnum.ONGOING:
         updatedMatch = await handleOngoingMatch(match, isActive);
-        return res.status(200).json({ message: "Match is now ONGOING. Odds computed.", match: updatedMatch });
+        return res.status(200).json({
+          message: "Match is now ONGOING. Odds computed.",
+          match: updatedMatch,
+        });
 
       case MatchStatusEnum.COMPLETED:
         updatedMatch = await handleCompletedMatch(match, result, isActive);
-        return res.status(200).json({ message: "Match completed and bets settled.", match: updatedMatch });
+        return res.status(200).json({
+          message: "Match completed and bets settled.",
+          match: updatedMatch,
+        });
 
       default:
         return res.status(400).json({ message: "Invalid match status." });
@@ -72,7 +108,7 @@ export const updateMatchResult = async (req, res) => {
   }
 };
 
-// @desc    Delete a match (admin only)
+// Delete a match (admin only)
 export const deleteMatch = async (req, res) => {
   try {
     const match = await Match.findByIdAndDelete(req.params.id);
@@ -86,7 +122,7 @@ export const deleteMatch = async (req, res) => {
   }
 };
 
-// @desc    Get all active matches
+// Get all active matches
 export const getActiveMatches = async (req, res) => {
   try {
     const matches = await Match.find({
