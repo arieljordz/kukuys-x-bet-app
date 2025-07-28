@@ -5,12 +5,14 @@ import PaginationControls from "../../components/common/PaginationControls";
 import { getUsers } from "../../services/userService";
 import UserTable from "./UserTable";
 import { toast } from "react-toastify";
+import BroadcastModal from "./BroadcastModal"; 
 
 const UserPage = () => {
   const [users, setUsers] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(5);
+  const [showBroadcastModal, setShowBroadcastModal] = useState(false);
 
   useEffect(() => {
     fetchUsers();
@@ -50,6 +52,15 @@ const UserPage = () => {
                 <h5 className="mb-0">User Management</h5>
               </div>
               <div className="card-body">
+                <div className="mb-3">
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => setShowBroadcastModal(true)}
+                  >
+                    <i className="fas fa-bullhorn mr-1"></i> Broadcast Message
+                  </button>
+                </div>
+
                 <SearchBar
                   searchTerm={searchTerm}
                   onSearchChange={setSearchTerm}
@@ -75,6 +86,11 @@ const UserPage = () => {
           </div>
         </div>
       </div>
+
+      <BroadcastModal
+        show={showBroadcastModal}
+        onClose={() => setShowBroadcastModal(false)}
+      />
     </section>
   );
 };

@@ -26,3 +26,8 @@ export const clearAllNotifications = async () => {
   const res = await api.delete(`/api/notifications/clear-all`);
   return res.data;
 };
+
+export const broadcastNotification = async ({ message }) => {
+  const res = await api.post("/api/notifications/broadcast", { message });
+  return res.data;
+};
