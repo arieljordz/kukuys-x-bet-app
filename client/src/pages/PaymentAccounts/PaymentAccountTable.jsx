@@ -22,7 +22,7 @@ const PaymentAccountTable = ({
     if (accounts.length === 0) {
       return (
         <tr>
-          <td colSpan="7" className="text-center text-muted py-3">
+          <td colSpan="8" className="text-center text-muted py-3">
             No payment accounts found.
           </td>
         </tr>

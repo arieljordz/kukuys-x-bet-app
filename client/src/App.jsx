@@ -18,6 +18,7 @@ import WithdrawFundsPage from "./pages/WithdrawFunds/WithdrawFundsPage";
 import VerificationPage from "./pages/Verification/VerificationPage";
 import ManageMatchesPage from "./pages/ManageMatches/ManageMatchesPage";
 import PaymentAccountsPage from "./pages/PaymentAccounts/PaymentAccountsPage";
+import UserPage from "./pages/Users/UserPage";
 import MyAccount from "./pages/MyAccount/MyAccount";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_API_KEY;
@@ -41,6 +42,7 @@ function App() {
             <Route path="/manage-verification" element={<VerificationPage />} />
             <Route path="/manage-matches" element={<ManageMatchesPage />} />
             <Route path="/payment-accounts" element={<PaymentAccountsPage />} />
+            <Route path="/all-users" element={<UserPage />} />
             <Route path="/my-account" element={<MyAccount />} />
           </Route>
         </Routes>

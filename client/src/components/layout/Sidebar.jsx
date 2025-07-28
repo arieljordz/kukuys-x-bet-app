@@ -5,16 +5,49 @@ import { useAuth } from "../../context/AuthContext";
 const Sidebar = () => {
   const location = useLocation();
   const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+
   const isActive = (path) => location.pathname.startsWith(path);
 
   const [adminMenuOpen, setAdminMenuOpen] = useState(
-    isActive("/manage-matches") ||
-      isActive("/payment-accounts") ||
-      isActive("/manage-verification")
+    ["/manage-matches", "/payment-accounts", "/manage-verification", "/all-users"].some(isActive)
   );
 
-  const toggleAdminMenu = () => setAdminMenuOpen(!adminMenuOpen);
-  const isAdmin = user?.role === "admin";
+  const toggleAdminMenu = () => setAdminMenuOpen((prev) => !prev);
+
+  // Regular menu items
+  const menuItems = [
+    { path: "/place-bet", label: "Place Bet", icon: "fas fa-gamepad" },
+    { path: "/bet-history", label: "Bet History", icon: "fas fa-history" },
+    { path: "/deposit-funds", label: "Deposit Funds", icon: "fas fa-wallet" },
+    { path: "/withdraw-funds", label: "Withdraw Funds", icon: "fas fa-hand-holding-usd" },
+  ];
+
+  // Admin submenu
+  const adminSubmenu = [
+    { path: "/manage-verification", label: "Manage Verification" },
+    { path: "/manage-matches", label: "Manage Matches" },
+    { path: "/payment-accounts", label: "Payment Accounts" },
+    { path: "/all-users", label: "All Users" },
+  ];
+
+  const NavItem = ({ path, label, icon }) => (
+    <li className="nav-item">
+      <Link to={path} className={`nav-link ${isActive(path) ? "active" : ""}`}>
+        <i className={`nav-icon ${icon}`}></i>
+        <p>{label}</p>
+      </Link>
+    </li>
+  );
+
+  const SubNavItem = ({ path, label }) => (
+    <li className="nav-item">
+      <Link to={path} className={`nav-link ${isActive(path) ? "active" : ""}`}>
+        <i className="far fa-circle nav-icon"></i>
+        <p>{label}</p>
+      </Link>
+    </li>
+  );
 
   return (
     <aside className="main-sidebar sidebar-dark-primary elevation-4">
@@ -31,65 +64,14 @@ const Sidebar = () => {
 
       <div className="sidebar">
         <nav className="mt-2">
-          <ul
-            className="nav nav-pills nav-sidebar flex-column"
-            role="menu"
-            data-widget="treeview"
-            data-accordion="false"
-          >
-            <li className="nav-item">
-              <Link
-                to="/place-bet"
-                className={`nav-link ${isActive("/place-bet") ? "active" : ""}`}
-              >
-                <i className="nav-icon fas fa-gamepad"></i>
-                <p>Place Bet</p>
-              </Link>
-            </li>
+          <ul className="nav nav-pills nav-sidebar flex-column" role="menu" data-widget="treeview" data-accordion="false">
+            {menuItems.map((item) => (
+              <NavItem key={item.path} {...item} />
+            ))}
 
-            <li className="nav-item">
-              <Link
-                to="/bet-history"
-                className={`nav-link ${
-                  isActive("/bet-history") ? "active" : ""
-                }`}
-              >
-                <i className="nav-icon fas fa-history"></i>
-                <p>Bet History</p>
-              </Link>
-            </li>
-
-            <li className="nav-item">
-              <Link
-                to="/deposit-funds"
-                className={`nav-link ${
-                  isActive("/deposit-funds") ? "active" : ""
-                }`}
-              >
-                <i className="nav-icon fas fa-wallet"></i>
-                <p>Deposit Funds</p>
-              </Link>
-            </li>
-
-            <li className="nav-item">
-              <Link
-                to="/withdraw-funds"
-                className={`nav-link ${
-                  isActive("/withdraw-funds") ? "active" : ""
-                }`}
-              >
-                <i className="nav-icon fas fa-hand-holding-usd"></i>
-                <p>Withdraw Funds</p>
-              </Link>
-            </li>
-
-            {/* Admin Settings Treeview */}
+            {/* Admin Menu */}
             {isAdmin && (
-              <li
-                className={`nav-item has-treeview ${
-                  adminMenuOpen ? "menu-open" : ""
-                }`}
-              >
+              <li className={`nav-item has-treeview ${adminMenuOpen ? "menu-open" : ""}`}>
                 <div
                   className={`nav-link ${adminMenuOpen ? "active" : ""}`}
                   onClick={toggleAdminMenu}
@@ -101,56 +83,16 @@ const Sidebar = () => {
                     <i className="right fas fa-angle-left"></i>
                   </p>
                 </div>
-
                 <ul className="nav nav-treeview">
-                  <li className="nav-item">
-                    <Link
-                      to="/manage-verification"
-                      className={`nav-link ${
-                        isActive("/manage-verification") ? "active" : ""
-                      }`}
-                    >
-                      <i className="far fa-circle nav-icon"></i>
-                      <p>Manage Verification</p>
-                    </Link>
-                  </li>
-                  <li className="nav-item">
-                    <Link
-                      to="/manage-matches"
-                      className={`nav-link ${
-                        isActive("/manage-matches") ? "active" : ""
-                      }`}
-                    >
-                      <i className="far fa-circle nav-icon"></i>
-                      <p>Manage Matches</p>
-                    </Link>
-                  </li>
-                  <li className="nav-item">
-                    <Link
-                      to="/payment-accounts"
-                      className={`nav-link ${
-                        isActive("/payment-accounts") ? "active" : ""
-                      }`}
-                    >
-                      <i className="far fa-circle nav-icon"></i>
-                      <p>Payment Accounts</p>
-                    </Link>
-                  </li>
+                  {adminSubmenu.map((item) => (
+                    <SubNavItem key={item.path} {...item} />
+                  ))}
                 </ul>
               </li>
             )}
 
-            <li className="nav-item">
-              <Link
-                to="/my-account"
-                className={`nav-link ${
-                  isActive("/my-account") ? "active" : ""
-                }`}
-              >
-                <i className="nav-icon fas fa-user-cog"></i>
-                <p>My Account</p>
-              </Link>
-            </li>
+            {/* My Account */}
+            <NavItem path="/my-account" label="My Account" icon="fas fa-user-cog" />
           </ul>
         </nav>
       </div>

@@ -8,3 +8,8 @@ export const getUserProfile = async () => {
 export const updateUserProfile = async (form) => {
   return await api.put("/api/users/profile", form);
 };
+
+export const getUsers = async () => {
+  const res = await api.get("/api/users");
+  return res.data;
+};
