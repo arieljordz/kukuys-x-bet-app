@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Form, Button } from "react-bootstrap";
+import { Form, Button, Spinner } from "react-bootstrap";
 import { withdrawFunds } from "../../services/transactionService";
 import { toast } from "react-toastify";
 
@@ -148,7 +148,7 @@ function WithdrawFundsPage() {
                     className="w-100"
                     disabled={loading}
                   >
-                    {loading ? "Processing..." : "Request Withdrawal"}
+                    {loading ? <Spinner size="sm" /> : "Request Withdrawal"}
                   </Button>
                 </Form>
               </div>

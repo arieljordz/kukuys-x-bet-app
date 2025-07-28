@@ -16,13 +16,16 @@ const transactionSchema = new mongoose.Schema(
       default: TransactionStatusEnum.PENDING,
     },
     reference: { type: String },
+    
+    // ✅ Proof of payment
     proofImage: { type: String },
+    proofImageId: { type: String }, // 🔥 This enables Cloudinary deletion later
 
     // ✅ Withdrawal/Deposit Details
     paymentDetails: {
       accountNumber: String,
       paymentType: String, // GCash, PayMaya, Bank Transfer, etc.
-      bankName: String,     // Optional unless Bank Transfer
+      bankName: String, // Optional unless Bank Transfer
     },
 
     // ✅ Verification fields

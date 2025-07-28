@@ -11,6 +11,7 @@ import connectDB from "./config/db.js";
 // Route imports
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
+import notificationRoutes from "./routes/notificationRoutes.js";
 import matchRoutes from "./routes/matchRoutes.js";
 import betRoutes from "./routes/betRoutes.js";
 import transactionRoutes from "./routes/transactionRoutes.js";
@@ -51,6 +52,7 @@ app.get("/", (req, res) => {
 // ===== API Routes =====
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/notifications", notificationRoutes);
 app.use("/api/matches", matchRoutes);
 app.use("/api/bets", betRoutes);
 app.use("/api/transactions", transactionRoutes);

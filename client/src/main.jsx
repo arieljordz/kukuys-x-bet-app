@@ -6,6 +6,7 @@ import App from "./App.jsx";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { MatchSocketProvider } from "./context/MatchSocketContext";
+import { NotificationSocketProvider } from "./context/NotificationSocketContext";
 
 import "bootstrap/dist/css/bootstrap.min.css";
 
@@ -14,7 +15,9 @@ createRoot(document.getElementById("root")).render(
     <AuthProvider>
       <ThemeProvider>
         <MatchSocketProvider>
-          <App />
+          <NotificationSocketProvider>
+            <App />
+          </NotificationSocketProvider>
         </MatchSocketProvider>
       </ThemeProvider>
     </AuthProvider>

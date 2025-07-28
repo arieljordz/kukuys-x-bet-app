@@ -1,19 +1,26 @@
 import Transaction from "../models/Transaction.js";
 import User from "../models/User.js";
 import WalletLog from "../models/WalletLog.js";
-import { TransactionTypeEnum, TransactionStatusEnum } from "../enums/enums.js";
+import Notification from "../models/Notification.js";
+import {
+  TransactionTypeEnum,
+  TransactionStatusEnum,
+  RoleEnum,
+} from "../enums/enums.js";
 import cloudinary from "../config/cloudinary.js";
 
 export const deposit = async (req, res) => {
   try {
     const { amount, reference } = req.body;
-    const userId = req.user._id; 
+    const userId = req.user._id;
 
+    // Validate amount
     const numericAmount = parseFloat(amount);
     if (!numericAmount || numericAmount <= 0) {
       return res.status(400).json({ message: "Invalid deposit amount." });
     }
 
+    // Upload proof image if present
     let proofImageUrl = null;
     let proofImageId = null;
 
@@ -25,6 +32,7 @@ export const deposit = async (req, res) => {
       proofImageId = result.public_id;
     }
 
+    // Create transaction
     const transaction = await Transaction.create({
       user: userId,
       type: TransactionTypeEnum.DEPOSIT,
@@ -32,7 +40,23 @@ export const deposit = async (req, res) => {
       reference,
       status: TransactionStatusEnum.PENDING,
       proofImage: proofImageUrl,
+      proofImageId,
     });
+
+    // Notify all admins
+    const admins = await User.find({ role: RoleEnum.ADMIN });
+    await Promise.all(
+      admins.map((admin) =>
+        Notification.create({
+          user: admin._id,
+          type: "deposit_request",
+          message: `User ${req.user.name} requested a ₱${numericAmount} deposit.`,
+          referenceId: transaction._id,
+          forAdmin: true,
+          icon: "fas fa-donate",
+        })
+      )
+    );
 
     res.status(201).json({
       message: "Deposit request submitted successfully.",
@@ -47,7 +71,7 @@ export const deposit = async (req, res) => {
 export const withdraw = async (req, res) => {
   try {
     const { amount, paymentType, accountNumber, bankName, remarks } = req.body;
-    const userId = req.user._id; 
+    const userId = req.user._id;
 
     const numericAmount = parseFloat(amount);
     if (!numericAmount || numericAmount <= 0) {
@@ -71,7 +95,8 @@ export const withdraw = async (req, res) => {
       return res.status(400).json({ message: "Insufficient wallet balance." });
     }
 
-    const transaction = new Transaction({
+    // Create withdrawal transaction
+    const transaction = await Transaction.create({
       user: userId,
       type: TransactionTypeEnum.WITHDRAW,
       amount: numericAmount,
@@ -84,7 +109,22 @@ export const withdraw = async (req, res) => {
       remarks,
     });
 
-    await transaction.save();
+    // Notify all admins
+    const admins = await User.find({ role: RoleEnum.ADMIN });
+    await Promise.all(
+      admins.map((admin) =>
+        Notification.create({
+          user: userId,
+          type: "withdrawal_request",
+          message: `${
+            user.name
+          } submitted a withdrawal request of ₱${numericAmount.toFixed(2)}.`,
+          referenceId: transaction._id,
+          forAdmin: true,
+          icon: "fas fa-hand-holding-usd",
+        })
+      )
+    );
 
     res.status(201).json({
       message: "Withdrawal request submitted for approval.",
@@ -98,7 +138,7 @@ export const withdraw = async (req, res) => {
 
 export const getUserTransactions = async (req, res) => {
   try {
-    const userId = req.user._id; 
+    const userId = req.user._id;
 
     const transactions = await Transaction.find({ user: userId })
       .sort({ createdAt: -1 })
@@ -163,12 +203,25 @@ export const approveDeposit = async (req, res) => {
     transaction.verifiedAt = new Date();
     await transaction.save();
 
+    // ✅ Send real-time wallet update
     if (global.io) {
       global.io.emit("walletUpdated", {
         userId: user._id.toString(),
         newBalance: user.wallet,
       });
     }
+
+    // ✅ Create user notification
+    await Notification.create({
+      user: user._id,
+      type: "deposit_approved",
+      message: `Your deposit of ₱${transaction.amount.toFixed(
+        2
+      )} has been approved.`,
+      referenceId: transaction._id,
+      forAdmin: false,
+      icon: "fas fa-check-circle",
+    });
 
     res.json({ message: "Deposit approved successfully." });
   } catch (err) {
@@ -182,7 +235,7 @@ export const rejectDeposit = async (req, res) => {
   const { remarks } = req.body;
 
   try {
-    const transaction = await Transaction.findById(id);
+    const transaction = await Transaction.findById(id).populate("user");
 
     if (!transaction) {
       return res.status(404).json({ message: "Transaction not found" });
@@ -197,6 +250,18 @@ export const rejectDeposit = async (req, res) => {
     transaction.verifiedBy = req.user.userId;
     transaction.verifiedAt = new Date();
     await transaction.save();
+
+    // ✅ Create notification
+    await Notification.create({
+      user: transaction.user._id,
+      type: "deposit_rejected",
+      message: `Your deposit of ₱${transaction.amount.toFixed(
+        2
+      )} was rejected. ${remarks || ""}`,
+      referenceId: transaction._id,
+      forAdmin: false,
+      icon: "fas fa-times-circle",
+    });
 
     res.json({ message: "Deposit rejected successfully." });
   } catch (err) {
@@ -229,8 +294,6 @@ export const approveWithdrawal = async (req, res) => {
 
     const beforeBalance = user.wallet;
     const amount = transaction.amount;
-    console.log("beforeBalance:", beforeBalance);
-    console.log("amount:", amount);
     const afterBalance = beforeBalance - amount;
 
     user.wallet = afterBalance;
@@ -249,6 +312,16 @@ export const approveWithdrawal = async (req, res) => {
       afterBalance,
       reference: transaction._id,
       remarks: "Withdrawal approved",
+    });
+
+    // ✅ Create notification
+    await Notification.create({
+      user: user._id,
+      type: "withdrawal_approved",
+      message: `Your withdrawal of ₱${amount.toFixed(2)} has been approved.`,
+      referenceId: transaction._id,
+      forAdmin: false,
+      icon: "fas fa-check-circle",
     });
 
     res.status(200).json({ message: "Withdrawal approved", transaction });
@@ -277,6 +350,16 @@ export const rejectWithdrawal = async (req, res) => {
     transaction.verifiedAt = new Date();
     transaction.remarks = remarks || "Rejected by admin";
     await transaction.save();
+
+    // ✅ Create notification for the user
+    await Notification.create({
+      user: transaction.user,
+      type: "withdrawal_rejected",
+      message: `Your withdrawal request has been rejected. ${transaction.remarks}`,
+      referenceId: transaction._id,
+      forAdmin: false,
+      icon: "fas fa-times-circle",
+    });
 
     res.status(200).json({ message: "Withdrawal rejected", transaction });
   } catch (err) {

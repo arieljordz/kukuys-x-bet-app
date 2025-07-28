@@ -97,7 +97,7 @@ export const AuthProvider = ({ children }) => {
         return { success: false, message: "Account not verified" };
       }
 
-      console.log("google login data:", data.user);
+      // console.log("google login data:", data.user);
 
       storeUser(data.user, data.token);
 
@@ -146,7 +146,7 @@ export const AuthProvider = ({ children }) => {
       storeUser(data.user, data.token);
       connectSocket(data.user._id);
 
-      console.log("manual login data:", data.user);
+      // console.log("manual login data:", data.user);
 
       return {
         success: true,
