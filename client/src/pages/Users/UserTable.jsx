@@ -30,7 +30,7 @@ const UserTable = ({ users = [] }) => {
     if (users.length === 0) {
       return (
         <tr>
-          <td colSpan="6" className="text-center text-muted py-3">
+          <td colSpan="7" className="text-center text-muted py-3">
             No users found.
           </td>
         </tr>
