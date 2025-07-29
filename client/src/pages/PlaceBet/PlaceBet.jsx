@@ -9,6 +9,8 @@ import BetModal from "./BetModal";
 import MatchCard from "./MatchCard";
 import useMatchBets from "../../hooks/useMatchBets";
 import { computePayout } from "../../utils/betUtils";
+import SectionHeaderWithHelp from "../../components/common/SectionHeaderWithHelp";
+import BettingTicker from "../../components/common/BettingTicker";
 
 const PlaceBet = () => {
   const { refreshUser, user } = useAuth();
@@ -29,7 +31,7 @@ const PlaceBet = () => {
 
   useEffect(() => {
     if (matches.length > 0) {
-      refreshBetsForAllMatches(matches); 
+      refreshBetsForAllMatches(matches);
     }
   }, [matches]);
 
@@ -113,23 +115,13 @@ const PlaceBet = () => {
   return (
     <section className="content">
       <div className="container-fluid">
-        <div className="my-3">
-          <marquee
-            className={`p-2 rounded text-white ${
-              matches.length === 0
-                ? "bg-secondary"
-                : matches.some((m) => m.status === "upcoming")
-                ? "bg-success"
-                : "bg-danger"
-            }`}
-          >
-            {matches.length === 0
-              ? "📭 No upcoming match!"
-              : matches.some((m) => m.status === "upcoming")
-              ? "🎯 Betting is now Open: place your bet!"
-              : "⛔ Betting is now Closed"}
-          </marquee>
-        </div>
+        <SectionHeaderWithHelp
+          title="Place Your Bets"
+          docLink="/documentation"
+          tooltip="Read full betting guide"
+        />
+
+        <BettingTicker matches={matches} />
 
         {loading ? (
           <div className="text-center mt-5">

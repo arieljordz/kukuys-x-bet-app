@@ -5,13 +5,11 @@ const ThemeToggle = () => {
   const { darkMode, toggleDarkMode } = useTheme();
 
   return (
-    <button
-      className="btn btn-sm btn-outline-secondary"
-      onClick={toggleDarkMode}
-      title="Toggle theme"
-    >
-      <i className={`fas ${darkMode ? "fa-sun" : "fa-moon"}`}></i>
-    </button>
+    <a onClick={toggleDarkMode} title="Toggle theme">
+      <i
+        className={`cursor-pointer fas ${darkMode ? "fa-sun" : "fa-moon"}`}
+      ></i>
+    </a>
   );
 };
 

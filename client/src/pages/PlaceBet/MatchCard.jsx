@@ -11,7 +11,7 @@ const MatchCard = ({ match, matchBets, onBetClick }) => {
   //   console.log("Data for this match:", matchBets[match._id]);
 
   return (
-    <div className="col-md-8 mb-4">
+    <div className="col-md-8 mb-3 mt-3">
       <div className="card shadow-sm">
         <div className="card-header bg-primary text-white text-center">
           <h4 className="mb-0">
@@ -51,7 +51,7 @@ const MatchCard = ({ match, matchBets, onBetClick }) => {
                 </p>
                 <button
                   className={`btn btn-${
-                    index === 0 ? "success" : "danger"
+                    index === 0 ? "success mb-2" : "danger mb-2"
                   } btn-block`}
                   onClick={() => onBetClick(match, team)}
                   disabled={!isBettingOpen}

@@ -25,7 +25,7 @@ const VerificationTable = ({
     if (transactions.length === 0) {
       return (
         <tr>
-          <td colSpan="9" className="text-center text-muted py-3">
+          <td colSpan="10" className="text-center text-muted py-3">
             No transactions found.
           </td>
         </tr>
@@ -59,6 +59,7 @@ const VerificationTable = ({
         <td className="text-center align-middle">
           {txn.verifiedBy?.name || "N/A"}
         </td>
+        <td className="text-center align-middle">{txn.remarks || "N/A"}</td>
         <td className="text-center align-middle">
           {formatDateTime(txn.createdAt)}
         </td>
@@ -102,6 +103,7 @@ const VerificationTable = ({
               <th className="text-center">Proof</th>
               <th className="text-center">Status</th>
               <th className="text-center">Verified By</th>
+              <th className="text-center">Remarks</th>
               <th className="text-center">Transaction Date</th>
               <th className="text-center" style={{ width: "120px" }}>
                 Actions

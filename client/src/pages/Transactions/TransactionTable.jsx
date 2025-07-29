@@ -17,7 +17,7 @@ const TransactionTable = ({ transactions = [], statusColorMap }) => {
     if (transactions.length === 0) {
       return (
         <tr>
-          <td colSpan="7" className="text-center text-muted py-3">
+          <td colSpan="8" className="text-center text-muted py-3">
             No transactions found.
           </td>
         </tr>
@@ -38,6 +38,7 @@ const TransactionTable = ({ transactions = [], statusColorMap }) => {
         <td className="text-center align-middle">
           {txn.verifiedBy?.name || "N/A"}
         </td>
+        <td className="text-center align-middle">{txn.remarks || "N/A"}</td>
         <td className="text-center align-middle">
           {formatDateTime(txn.createdAt)}
         </td>
@@ -62,6 +63,7 @@ const TransactionTable = ({ transactions = [], statusColorMap }) => {
               <th className="text-center">Amount</th>
               <th className="text-center">Status</th>
               <th className="text-center">Verified By</th>
+              <th className="text-center">Remarks</th>
               <th className="text-center">Transaction Date</th>
             </tr>
           </thead>

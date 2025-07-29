@@ -11,6 +11,7 @@ import MainLayout from "./layouts/MainLayout";
 // Pages
 import LoginPage from "./pages/Login/LoginPage";
 import RegisterPage from "./pages/Register/RegisterPage";
+import Documentation from "./pages/PlaceBet/Documentation";
 import PlaceBet from "./pages/PlaceBet/PlaceBet";
 import BetHistoryPage from "./pages/BetHistory/BetHistoryPage";
 import DepositFundsPage from "./pages/DepositFunds/DepositFundsPage";
@@ -36,6 +37,7 @@ function App() {
 
           {/* Pages with layout */}
           <Route element={<MainLayout />}>
+            <Route path="/documentation" element={<Documentation />} />
             <Route path="/place-bet" element={<PlaceBet />} />
             <Route path="/bet-history" element={<BetHistoryPage />} />
             <Route path="/deposit-funds" element={<DepositFundsPage />} />
