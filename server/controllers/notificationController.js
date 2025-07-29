@@ -1,12 +1,13 @@
 import Notification from "../models/Notification.js";
 import User from "../models/User.js";
+import { RoleEnum } from "../enums/enums.js";
 
 // Get user's notifications
 export const getMyNotifications = async (req, res) => {
   try {
     const filter = {
       user: req.user._id,
-      forAdmin: req.user.role === "admin" ? true : false,
+      forAdmin: req.user.role === RoleEnum.ADMIN ? true : false,
     };
 
     const notifications = await Notification.find(filter)
@@ -92,7 +93,7 @@ export const broadcastNotification = async (req, res) => {
   try {
     const { message } = req.body;
 
-    if (req.user.role !== "admin") {
+    if (req.user.role !== RoleEnum.ADMIN) {
       return res.status(403).json({ message: "Only admins can broadcast" });
     }
 
@@ -100,7 +101,7 @@ export const broadcastNotification = async (req, res) => {
       return res.status(400).json({ message: "Message is required." });
     }
 
-    const users = await User.find({ role: { $ne: "admin" } }).select("_id");
+    const users = await User.find({ role: { $ne: RoleEnum.ADMIN } }).select("_id");
 
     const notifications = users.map((user) => ({
       user: user._id,

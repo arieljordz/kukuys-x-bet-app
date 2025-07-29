@@ -15,6 +15,7 @@ import PlaceBet from "./pages/PlaceBet/PlaceBet";
 import BetHistoryPage from "./pages/BetHistory/BetHistoryPage";
 import DepositFundsPage from "./pages/DepositFunds/DepositFundsPage";
 import WithdrawFundsPage from "./pages/WithdrawFunds/WithdrawFundsPage";
+import TransactionPage from "./pages/Transactions/TransactionPage";
 import VerificationPage from "./pages/Verification/VerificationPage";
 import ManageMatchesPage from "./pages/ManageMatches/ManageMatchesPage";
 import PaymentAccountsPage from "./pages/PaymentAccounts/PaymentAccountsPage";
@@ -39,6 +40,7 @@ function App() {
             <Route path="/bet-history" element={<BetHistoryPage />} />
             <Route path="/deposit-funds" element={<DepositFundsPage />} />
             <Route path="/withdraw-funds" element={<WithdrawFundsPage />} />
+            <Route path="/transactions" element={<TransactionPage />} />
             <Route path="/manage-verification" element={<VerificationPage />} />
             <Route path="/manage-matches" element={<ManageMatchesPage />} />
             <Route path="/payment-accounts" element={<PaymentAccountsPage />} />

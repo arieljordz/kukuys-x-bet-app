@@ -54,6 +54,10 @@ const ManageMatchesPage = () => {
     }
   };
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     console.log("e.target:", e.target);

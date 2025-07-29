@@ -39,7 +39,7 @@ export const withdrawFunds = async ({
 // Get logged-in user's transaction history
 export const getUserTransactions = async () => {
   try {
-    const res = await api.get("/api/transactions");
+    const res = await api.get("/api/transactions/my-transactions");
     return res.data;
   } catch (err) {
     throw err.response?.data || { message: "Failed to fetch transactions." };

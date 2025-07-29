@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
-import Session from "../models/Session.js"; // ✅ to check DB-stored sessions
+import Session from "../models/Session.js"; 
+import { RoleEnum } from "../enums/enums.js";
 
 // Protect routes for authenticated users
 export const protect = async (req, res, next) => {
@@ -38,7 +39,7 @@ export const protect = async (req, res, next) => {
 
 // Restrict routes to admin users only
 export const adminOnly = (req, res, next) => {
-  if (req.user && req.user.role === "admin") {
+  if (req.user && req.user.role === RoleEnum.ADMIN) {
     return next();
   }
   return res.status(403).json({ message: "Access denied - Admins only" });

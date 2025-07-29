@@ -8,6 +8,7 @@ import {
   RoleEnum,
 } from "../enums/enums.js";
 import cloudinary from "../config/cloudinary.js";
+import { formatCurrency } from "../utils/formatUtils.js";
 
 export const deposit = async (req, res) => {
   try {
@@ -141,6 +142,8 @@ export const getUserTransactions = async (req, res) => {
     const userId = req.user._id;
 
     const transactions = await Transaction.find({ user: userId })
+      .populate("user", "name email")
+      .populate("verifiedBy", "name email")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -155,6 +158,7 @@ export const getAllTransactions = async (req, res) => {
   try {
     const transactions = await Transaction.find()
       .populate("user", "name email")
+      .populate("verifiedBy", "name email")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -199,7 +203,7 @@ export const approveDeposit = async (req, res) => {
 
     transaction.status = TransactionStatusEnum.APPROVED;
     transaction.remarks = remarks || "";
-    transaction.verifiedBy = req.user.userId;
+    transaction.verifiedBy = req.user._id;
     transaction.verifiedAt = new Date();
     await transaction.save();
 
@@ -215,8 +219,8 @@ export const approveDeposit = async (req, res) => {
     await Notification.create({
       user: user._id,
       type: "deposit_approved",
-      message: `Your deposit of ₱${transaction.amount.toFixed(
-        2
+      message: `Your deposit of ${formatCurrency(
+        transaction.amount
       )} has been approved.`,
       referenceId: transaction._id,
       forAdmin: false,
@@ -245,9 +249,11 @@ export const rejectDeposit = async (req, res) => {
       return res.status(400).json({ message: "Transaction already processed" });
     }
 
-    transaction.status = TransactionStatusEnum.REJECTED;
+    // console.log("req.user:", req.user);
+
+    transaction.status = TransactionStatusEnum.DECLINED;
     transaction.remarks = remarks || "Rejected by admin";
-    transaction.verifiedBy = req.user.userId;
+    transaction.verifiedBy = req.user._id;
     transaction.verifiedAt = new Date();
     await transaction.save();
 
@@ -255,8 +261,8 @@ export const rejectDeposit = async (req, res) => {
     await Notification.create({
       user: transaction.user._id,
       type: "deposit_rejected",
-      message: `Your deposit of ₱${transaction.amount.toFixed(
-        2
+      message: `Your deposit of ${formatCurrency(
+        transaction.amount
       )} was rejected. ${remarks || ""}`,
       referenceId: transaction._id,
       forAdmin: false,
@@ -300,7 +306,7 @@ export const approveWithdrawal = async (req, res) => {
     await user.save();
 
     transaction.status = TransactionStatusEnum.APPROVED;
-    transaction.verifiedBy = req.user.userId;
+    transaction.verifiedBy = req.user._id;
     transaction.verifiedAt = new Date();
     await transaction.save();
 
@@ -318,7 +324,9 @@ export const approveWithdrawal = async (req, res) => {
     await Notification.create({
       user: user._id,
       type: "withdrawal_approved",
-      message: `Your withdrawal of ₱${amount.toFixed(2)} has been approved.`,
+      message: `Your withdrawal of ${formatCurrency(
+        amount
+      )} has been approved.`,
       referenceId: transaction._id,
       forAdmin: false,
       icon: "fas fa-check-circle",
@@ -345,8 +353,8 @@ export const rejectWithdrawal = async (req, res) => {
       return res.status(400).json({ message: "Withdrawal already processed" });
     }
 
-    transaction.status = TransactionStatusEnum.REJECTED;
-    transaction.verifiedBy = req.user.userId;
+    transaction.status = TransactionStatusEnum.DECLINED;
+    transaction.verifiedBy = req.user._id;
     transaction.verifiedAt = new Date();
     transaction.remarks = remarks || "Rejected by admin";
     await transaction.save();

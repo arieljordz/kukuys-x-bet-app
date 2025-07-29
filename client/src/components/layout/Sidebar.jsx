@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { RoleEnum } from "../../enums/enums";
 
 const Sidebar = () => {
   const location = useLocation();
   const { user } = useAuth();
-  const isAdmin = user?.role === "admin";
+  const isAdmin = user?.role === RoleEnum.ADMIN;
 
   const isActive = (path) => location.pathname.startsWith(path);
 
@@ -21,6 +22,7 @@ const Sidebar = () => {
     { path: "/bet-history", label: "Bet History", icon: "fas fa-history" },
     { path: "/deposit-funds", label: "Deposit Funds", icon: "fas fa-wallet" },
     { path: "/withdraw-funds", label: "Withdraw Funds", icon: "fas fa-hand-holding-usd" },
+    { path: "/transactions", label: "My Transactions", icon: "fas fa-receipt" },
   ];
 
   // Admin submenu

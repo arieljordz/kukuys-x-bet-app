@@ -9,9 +9,10 @@ const VerificationTable = ({
   onProofClick,
   statusColorMap,
 }) => {
-  // console.log("transactions:", transactions);
+  console.log("transactions:", transactions);
 
   const renderStatusBadge = (status) => {
+    // console.log("status:", status);
     const color = statusColorMap?.[status] || "secondary";
     return (
       <span className={`badge badge-pill badge-${color}`}>
@@ -24,7 +25,7 @@ const VerificationTable = ({
     if (transactions.length === 0) {
       return (
         <tr>
-          <td colSpan="8" className="text-center text-muted py-3">
+          <td colSpan="9" className="text-center text-muted py-3">
             No transactions found.
           </td>
         </tr>
@@ -54,6 +55,9 @@ const VerificationTable = ({
         </td>
         <td className="text-center align-middle">
           {renderStatusBadge(txn.status)}
+        </td>
+        <td className="text-center align-middle">
+          {txn.verifiedBy?.name || "N/A"}
         </td>
         <td className="text-center align-middle">
           {formatDateTime(txn.createdAt)}
@@ -92,12 +96,13 @@ const VerificationTable = ({
               <th className="text-center" style={{ width: "50px" }}>
                 #
               </th>
-              <th className="text-center">User</th>
+              <th className="text-center">Player Name</th>
               <th className="text-center">Type</th>
               <th className="text-center">Amount</th>
               <th className="text-center">Proof</th>
               <th className="text-center">Status</th>
-              <th className="text-center">Created At</th>
+              <th className="text-center">Verified By</th>
+              <th className="text-center">Transaction Date</th>
               <th className="text-center" style={{ width: "120px" }}>
                 Actions
               </th>

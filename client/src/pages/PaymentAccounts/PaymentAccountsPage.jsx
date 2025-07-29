@@ -49,6 +49,10 @@ const PaymentAccountsPage = () => {
     }
   };
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
   const resetForm = () => {
     setForm(initialForm);
     setEditingId(null);
@@ -117,8 +121,9 @@ const PaymentAccountsPage = () => {
 
   const filteredAccounts = useMemo(() => {
     return accounts.filter((account) =>
-      [account.provider, account.accountName, account.accountNumber]
-        .some((val) => val?.toLowerCase().includes(searchTerm.toLowerCase()))
+      [account.provider, account.accountName, account.accountNumber].some(
+        (val) => val?.toLowerCase().includes(searchTerm.toLowerCase())
+      )
     );
   }, [accounts, searchTerm]);
 
@@ -128,7 +133,10 @@ const PaymentAccountsPage = () => {
   const totalPages = Math.ceil(totalItems / resolvedItemsPerPage);
   const indexOfLastItem = currentPage * resolvedItemsPerPage;
   const indexOfFirstItem = indexOfLastItem - resolvedItemsPerPage;
-  const currentItems = filteredAccounts.slice(indexOfFirstItem, indexOfLastItem);
+  const currentItems = filteredAccounts.slice(
+    indexOfFirstItem,
+    indexOfLastItem
+  );
 
   const handleOpenModal = () => {
     setForm(initialForm);

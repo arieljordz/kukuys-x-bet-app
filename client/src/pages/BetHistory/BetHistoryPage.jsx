@@ -32,6 +32,10 @@ const BetHistoryPage = () => {
     }
   };
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
   const filteredBets = bets.filter(
     (bet) =>
       bet.match?.teamA.toLowerCase().includes(searchTerm.toLowerCase()) ||

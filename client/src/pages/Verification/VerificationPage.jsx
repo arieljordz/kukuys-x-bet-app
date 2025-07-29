@@ -45,6 +45,10 @@ const VerificationPage = () => {
     }
   };
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
+
   const handleVerify = async (txn, newStatus) => {
     const isWithdrawal = txn.type === "withdraw";
 

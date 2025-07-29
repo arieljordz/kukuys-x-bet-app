@@ -5,7 +5,7 @@ import PaginationControls from "../../components/common/PaginationControls";
 import { getUsers } from "../../services/userService";
 import UserTable from "./UserTable";
 import { toast } from "react-toastify";
-import BroadcastModal from "./BroadcastModal"; 
+import BroadcastModal from "./BroadcastModal";
 
 const UserPage = () => {
   const [users, setUsers] = useState([]);
@@ -27,6 +27,10 @@ const UserPage = () => {
       toast.error("Failed to load users.");
     }
   };
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
 
   const filteredUsers = users.filter(
     (user) =>
