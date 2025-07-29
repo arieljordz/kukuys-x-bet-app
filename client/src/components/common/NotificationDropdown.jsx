@@ -88,7 +88,7 @@ const NotificationDropdown = () => {
           </span>
         )}
       </a>
-      <div className="dropdown-menu dropdown-menu-lg dropdown-menu-right">
+      <div className="dropdown-menu dropdown-menu-lg dropdown-menu-left">
         <span className="dropdown-item dropdown-header">
           {notifications.length} Notifications
         </span>
