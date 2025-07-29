@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { Modal, Button } from "react-bootstrap";
+import { isValidAmountInput } from "../../utils/inputUtils"; // adjust path as needed
 
 const BetModal = ({
   show,
@@ -9,7 +10,7 @@ const BetModal = ({
   potentialPayout,
   handleConfirmBet,
   setBetAmount,
-  userWallet, // 💰 Pass wallet balance from parent
+  userWallet,
 }) => {
   const inputRef = useRef(null);
 
@@ -24,7 +25,7 @@ const BetModal = ({
 
   const handleInputChange = (e) => {
     const val = e.target.value;
-    if (/^[0-9]*\.?[0-9]*$/.test(val) || val === "") {
+    if (isValidAmountInput(val)) {
       setBetAmount(val); // Keep as string to preserve user input
     }
   };

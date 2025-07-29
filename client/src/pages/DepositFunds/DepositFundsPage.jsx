@@ -3,6 +3,7 @@ import { Form, Button, Spinner, Image } from "react-bootstrap";
 import { getPaymentAccounts } from "../../services/paymentAccountService";
 import { depositFunds } from "../../services/transactionService";
 import { TransactionTypeEnum } from "../../enums/enums";
+import { isValidAmountInput } from "../../utils/inputUtils";
 import { toast } from "react-toastify";
 
 function DepositFundsPage() {
@@ -113,20 +114,20 @@ function DepositFundsPage() {
                 <Form onSubmit={handleSubmit} encType="multipart/form-data">
                   <Form.Group className="mb-3">
                     <Form.Label>Select Payment Account</Form.Label>
-                    <Form.Select
-                      className="form-control"
+                    <Form.Control
+                      as="select"
                       name="selectedAccountId"
                       value={form.selectedAccountId}
                       onChange={handleChange}
                       required
                     >
-                      <option value="">-- Select an account --</option>
+                      <option value="">-- Select Account --</option>
                       {paymentAccounts.map((acc) => (
                         <option key={acc._id} value={acc._id}>
                           {acc.provider}
                         </option>
                       ))}
-                    </Form.Select>
+                    </Form.Control>
                   </Form.Group>
 
                   {selectedAccount && (
@@ -171,8 +172,13 @@ function DepositFundsPage() {
                       name="amount"
                       placeholder="Enter deposit amount"
                       value={form.amount}
-                      onChange={handleChange}
+                      onChange={(e) => {
+                        if (isValidAmountInput(e.target.value)) {
+                          handleChange(e);
+                        }
+                      }}
                       min="1"
+                      max="999999.99"
                       step="0.01"
                       required
                     />

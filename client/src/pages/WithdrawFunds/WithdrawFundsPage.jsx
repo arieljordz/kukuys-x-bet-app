@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Form, Button, Spinner } from "react-bootstrap";
 import { withdrawFunds } from "../../services/transactionService";
+import { isValidAmountInput } from "../../utils/inputUtils";
 import { toast } from "react-toastify";
 
 function WithdrawFundsPage() {
@@ -81,8 +82,13 @@ function WithdrawFundsPage() {
                       name="amount"
                       placeholder="Enter amount"
                       value={form.amount}
-                      onChange={handleChange}
+                      onChange={(e) => {
+                        if (isValidAmountInput(e.target.value)) {
+                          handleChange(e);
+                        }
+                      }}
                       min="1"
+                      max="999999.99"
                       step="0.01"
                       required
                     />
@@ -90,8 +96,8 @@ function WithdrawFundsPage() {
 
                   <Form.Group className="mb-3">
                     <Form.Label>Payment Type</Form.Label>
-                    <Form.Select
-                      className="form-control"
+                    <Form.Control
+                      as="select"
                       name="paymentType"
                       value={form.paymentType}
                       onChange={handleChange}
@@ -101,7 +107,7 @@ function WithdrawFundsPage() {
                       <option value="GCash">GCash</option>
                       <option value="Bank Transfer">Bank Transfer</option>
                       <option value="PayMaya">PayMaya</option>
-                    </Form.Select>
+                    </Form.Control>
                   </Form.Group>
 
                   {form.paymentType === "Bank Transfer" && (
