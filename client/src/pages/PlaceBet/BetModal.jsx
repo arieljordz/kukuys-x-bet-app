@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Modal, Button } from "react-bootstrap";
-import { isValidAmountInput } from "../../utils/inputUtils"; // adjust path as needed
+import { isValidAmountInput } from "../../utils/inputUtils";
+import { formatCurrency } from "../../utils/formatUtils";
 
 const BetModal = ({
   show,
@@ -26,7 +27,7 @@ const BetModal = ({
   const handleInputChange = (e) => {
     const val = e.target.value;
     if (isValidAmountInput(val)) {
-      setBetAmount(val); // Keep as string to preserve user input
+      setBetAmount(val);
     }
   };
 
@@ -51,13 +52,13 @@ const BetModal = ({
           inputMode="decimal"
         />
         <div className="mt-3">
-          <p>
-            <strong>Potential Payout:</strong> ₱
-            {isValidNumber ? potentialPayout.toFixed(2) : "0.00"}
-          </p>
+          {/* <p>
+            <strong>Potential Payout:</strong>{" "}
+            {isValidNumber ? formatCurrency(potentialPayout) : " ₱ 0.00"}
+          </p> */}
           {hasInsufficientFunds && (
             <p className="text-danger mt-2">
-              Not enough balance. Available: ₱{userWallet.toFixed(2)}
+              Not enough balance. Available: {formatCurrency(userWallet)}
             </p>
           )}
         </div>

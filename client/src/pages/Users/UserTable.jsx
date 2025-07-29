@@ -1,15 +1,7 @@
 import React from "react";
+import { formatCurrency, formatDateTime } from "../../utils/formatUtils";
 
 const UserTable = ({ users = [] }) => {
-  const formatDateTime = (dateTime) => {
-    if (!dateTime) return "N/A";
-    const date = new Date(dateTime);
-    return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    })}`;
-  };
-
   const renderRoleBadge = (role) => {
     const colorMap = {
       admin: "danger",
@@ -43,9 +35,15 @@ const UserTable = ({ users = [] }) => {
         <td className="align-middle">{user.name}</td>
         <td className="align-middle">{user.email}</td>
         <td className="align-middle">{user.phone}</td>
-        <td className="text-center align-middle">{renderRoleBadge(user.role)}</td>
-        <td className="text-center align-middle">₱{user.wallet?.toFixed(2)}</td>
-        <td className="text-center align-middle">{formatDateTime(user.createdAt)}</td>
+        <td className="text-center align-middle">
+          {renderRoleBadge(user.role)}
+        </td>
+        <td className="text-center align-middle">
+          {formatCurrency(user.wallet)}
+        </td>
+        <td className="text-center align-middle">
+          {formatDateTime(user.createdAt)}
+        </td>
       </tr>
     ));
   };
@@ -60,7 +58,9 @@ const UserTable = ({ users = [] }) => {
         <table className="table table-bordered table-hover mb-0">
           <thead className="thead-light">
             <tr>
-              <th className="text-center" style={{ width: "40px" }}>#</th>
+              <th className="text-center" style={{ width: "40px" }}>
+                #
+              </th>
               <th className="text-center">Name</th>
               <th className="text-center">Email</th>
               <th className="text-center">Phone</th>

@@ -1,4 +1,5 @@
 import React from "react";
+import { formatCurrency } from "../../utils/formatUtils";
 
 const BetHistoryTable = ({ bets = [] }) => {
   console.log("bets:", bets);
@@ -93,7 +94,7 @@ const BetHistoryTable = ({ bets = [] }) => {
           </td>
           <td className="text-center align-middle">{bet.teamSelected}</td>
           <td className="text-center align-middle">
-            ₱{bet.amount?.toFixed(2)}
+            {formatCurrency(bet.amount)}
           </td>
           <td className="text-center align-middle">
             {odds ? odds.toFixed(2) : "N/A"}
@@ -103,7 +104,7 @@ const BetHistoryTable = ({ bets = [] }) => {
             {renderStatusBadge(bet.status)}
           </td>
           <td className="text-center align-middle">
-            ₱{computeWinnings(bet).toFixed(2)}
+            {formatCurrency(computeWinnings(bet))}
           </td>
           <td className="text-center align-middle">
             {formatDateTime(bet.createdAt)}

@@ -1,5 +1,6 @@
 import React from "react";
 import { TransactionStatusEnum } from "../../enums/enums";
+import { formatCurrency, formatDateTime } from "../../utils/formatUtils";
 
 const VerificationTable = ({
   transactions = [],
@@ -8,9 +9,8 @@ const VerificationTable = ({
   onProofClick,
   statusColorMap,
 }) => {
-  const formatDate = (date) => (date ? new Date(date).toLocaleString() : "N/A");
+  // console.log("transactions:", transactions);
 
-  console.log("transactions:", transactions);
   const renderStatusBadge = (status) => {
     const color = statusColorMap?.[status] || "secondary";
     return (
@@ -36,7 +36,9 @@ const VerificationTable = ({
         <td className="text-center align-middle">{index + 1}</td>
         <td className="text-center align-middle">{txn.user?.name || "N/A"}</td>
         <td className="text-center align-middle">{txn.type?.toUpperCase()}</td>
-        <td className="text-center align-middle">₱{txn.amount}</td>
+        <td className="text-center align-middle">
+          {formatCurrency(txn.amount)}
+        </td>
         <td className="text-center align-middle">
           {txn.proofImage ? (
             <button
@@ -54,7 +56,7 @@ const VerificationTable = ({
           {renderStatusBadge(txn.status)}
         </td>
         <td className="text-center align-middle">
-          {formatDate(txn.createdAt)}
+          {formatDateTime(txn.createdAt)}
         </td>
         <td className="text-center align-middle">
           <button

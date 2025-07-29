@@ -1,5 +1,6 @@
 import React from "react";
 import { computeOdds } from "../../utils/betUtils";
+import { formatCurrency } from "../../utils/formatUtils";
 
 const MatchCard = ({ match, matchBets, onBetClick }) => {
   const isBettingOpen = match.status === "upcoming";
@@ -39,14 +40,14 @@ const MatchCard = ({ match, matchBets, onBetClick }) => {
                   </p>
                 ))}
                 <p className="mt-3">
-                  Total Bet: <strong>₱{totalBet.toFixed(2)}</strong>
+                  Total Bet: <strong>{formatCurrency(totalBet)}</strong>
                 </p>
                 <p>
                   Odds:{" "}
                   <strong>{odds ? odds.toFixed(2) : "Waiting for bets"}</strong>
                 </p>
                 <p className="text-muted small">
-                  Bet ₱100 → Payout ₱{odds ? (100 * odds).toFixed(2) : "0.00"}
+                  Bet ₱100 → Payout {odds ? formatCurrency(100 * odds) : "0.00"}
                 </p>
                 <button
                   className={`btn btn-${

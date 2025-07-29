@@ -1,15 +1,7 @@
 import React from "react";
+import { formatDateTime } from "../../utils/formatUtils";
 
 const MatchTable = ({ matches = [], onEdit, onDelete }) => {
-  const formatDateTime = (dateTime) => {
-    if (!dateTime) return "N/A";
-    const date = new Date(dateTime);
-    return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    })}`;
-  };
-
   const renderStatusBadge = (status) => {
     const colorMap = {
       upcoming: "primary",

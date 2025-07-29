@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import ThemeToggle from "../common/ThemeToggle";
 import { useNotificationSocket } from "../../context/NotificationSocketContext";
+import { formatCurrency } from "../../utils/formatUtils";
 import {
   fetchMyNotifications,
   markNotificationAsRead,
@@ -188,7 +189,7 @@ const Header = () => {
           <div className="nav-link d-flex align-items-center">
             <i className="fas fa-wallet mr-1 text-success"></i>
             <span className="font-weight-bold">
-              Wallet: ₱{(user?.wallet ?? 0).toFixed(2)}
+              Wallet: {formatCurrency(user?.wallet ?? 0)}
             </span>
           </div>
         </li>

@@ -11,7 +11,7 @@ const Footer = () => {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Jordz Solutions
+          Kuys Jordz
         </a>.
       </strong>{" "}
       All rights reserved.
