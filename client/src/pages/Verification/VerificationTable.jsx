@@ -1,119 +1,116 @@
 import React from "react";
+import { Button, Spinner } from "react-bootstrap";
+import ResponsiveTable from "../../components/common/ResponsiveTable";
+import { TxnStatusBadge } from "../Wallet/TransactionItem";
 import { TransactionStatusEnum } from "../../enums/enums";
+import { isDeposit } from "../../utils/transactionUtils";
 import { formatCurrency, formatDateTime } from "../../utils/formatUtils";
 
-const VerificationTable = ({
-  transactions = [],
-  onApprove,
-  onDecline,
-  onProofClick,
-  statusColorMap,
-}) => {
-  console.log("transactions:", transactions);
+const paymentLine = (t) => {
+  const d = t.paymentDetails || {};
+  if (!d.paymentType && !d.accountNumber) return "—";
+  return [d.paymentType, d.bankName, d.accountNumber].filter(Boolean).join(" · ");
+};
 
-  const renderStatusBadge = (status) => {
-    // console.log("status:", status);
-    const color = statusColorMap?.[status] || "secondary";
+const VerificationTable = ({ transactions = [], loading, empty, busyId, onApprove, onDecline, onProofClick }) => {
+  const columns = [
+    {
+      key: "user",
+      label: "Player",
+      title: true,
+      render: (t) => (
+        <span>
+          {t.user?.name || "Unknown player"}
+          {t.user?.email && <span className="kx-sub">{t.user.email}</span>}
+        </span>
+      ),
+    },
+    { key: "status", label: "Status", aside: true, render: (t) => <TxnStatusBadge status={t.status} /> },
+    {
+      key: "type",
+      label: "Type",
+      card: true,
+      render: (t) => (
+        <span className="d-inline-flex align-items-center gap-2">
+          <i
+            className={`fas ${isDeposit(t) ? "fa-arrow-down text-success" : "fa-arrow-up text-primary"}`}
+            aria-hidden="true"
+          ></i>
+          {isDeposit(t) ? "Deposit" : "Withdrawal"}
+        </span>
+      ),
+    },
+    { key: "amount", label: "Amount", card: true, className: "fw-bold text-nowrap", render: (t) => formatCurrency(t.amount) },
+    {
+      key: "payment",
+      label: "Account",
+      card: true,
+      render: (t) => (
+        <span>
+          {paymentLine(t)}
+          {t.reference && <span className="kx-sub">Ref: {t.reference}</span>}
+        </span>
+      ),
+    },
+    {
+      key: "proof",
+      label: "Receipt",
+      card: true,
+      render: (t) =>
+        t.proofImage ? (
+          <Button variant="link" size="sm" className="p-0" onClick={() => onProofClick(t)}>
+            <i className="fas fa-image me-1" aria-hidden="true"></i>View
+          </Button>
+        ) : (
+          <span className="text-muted">None</span>
+        ),
+    },
+    { key: "createdAt", label: "Requested", className: "text-nowrap", render: (t) => formatDateTime(t.createdAt) },
+    { key: "verifiedBy", label: "Reviewed by", render: (t) => t.verifiedBy?.name || "—" },
+    { key: "remarks", label: "Remarks", render: (t) => t.remarks || "—" },
+  ];
+
+  const actions = (t) => {
+    if (t.status !== TransactionStatusEnum.PENDING) return null;
+    const busy = busyId === t._id;
     return (
-      <span className={`badge rounded-pill text-bg-${color}`}>
-        {status || "Unknown"}
-      </span>
+      <>
+        <Button
+          size="sm"
+          variant="outline-danger"
+          onClick={() => onDecline(t)}
+          disabled={busy}
+          aria-label={`Decline ${formatCurrency(t.amount)} from ${t.user?.name || "player"}`}
+        >
+          <i className="fas fa-xmark me-1" aria-hidden="true"></i>Decline
+        </Button>
+        <Button
+          size="sm"
+          variant="success"
+          onClick={() => onApprove(t)}
+          disabled={busy}
+          aria-label={`Approve ${formatCurrency(t.amount)} from ${t.user?.name || "player"}`}
+        >
+          {busy ? (
+            <Spinner size="sm" animation="border" role="status" aria-label="Working" />
+          ) : (
+            <>
+              <i className="fas fa-check me-1" aria-hidden="true"></i>Approve
+            </>
+          )}
+        </Button>
+      </>
     );
   };
 
-  const renderRows = () => {
-    if (transactions.length === 0) {
-      return (
-        <tr>
-          <td colSpan="10" className="text-center text-muted py-3">
-            No transactions found.
-          </td>
-        </tr>
-      );
-    }
-
-    return transactions.map((txn, index) => (
-      <tr key={txn._id}>
-        <td className="text-center align-middle">{index + 1}</td>
-        <td className="text-center align-middle">{txn.user?.name || "N/A"}</td>
-        <td className="text-center align-middle">{txn.type?.toUpperCase()}</td>
-        <td className="text-center align-middle">
-          {formatCurrency(txn.amount)}
-        </td>
-        <td className="text-center align-middle">
-          {txn.proofImage ? (
-            <button
-              className="btn btn-link p-0 text-primary"
-              style={{ textDecoration: "underline", cursor: "pointer" }}
-              onClick={() => onProofClick?.(txn)}
-            >
-              View Proof of Payment
-            </button>
-          ) : (
-            "No Proof Image"
-          )}
-        </td>
-        <td className="text-center align-middle">
-          {renderStatusBadge(txn.status)}
-        </td>
-        <td className="text-center align-middle">
-          {txn.verifiedBy?.name || "N/A"}
-        </td>
-        <td className="text-center align-middle">{txn.remarks || "N/A"}</td>
-        <td className="text-center align-middle">
-          {formatDateTime(txn.createdAt)}
-        </td>
-        <td className="text-center align-middle">
-          <button
-            className="btn btn-sm btn-success me-1"
-            onClick={() => onApprove?.(txn)}
-            disabled={txn.status !== TransactionStatusEnum.PENDING}
-            title="Approve"
-          >
-            <i className="fas fa-check-circle" />
-          </button>
-          <button
-            className="btn btn-sm btn-danger"
-            onClick={() => onDecline?.(txn)}
-            disabled={txn.status !== TransactionStatusEnum.PENDING}
-            title="Decline"
-          >
-            <i className="fas fa-times-circle" />
-          </button>
-        </td>
-      </tr>
-    ));
-  };
-
   return (
-    <div className="card">
-      <div className="card-header">
-        <h3 className="card-title mb-0">Verification Requests</h3>
-      </div>
-      <div className="card-body table-responsive p-0">
-        <table className="table table-bordered table-hover mb-0">
-          <thead className="thead-light">
-            <tr>
-              <th className="text-center" style={{ width: "50px" }}>
-                #
-              </th>
-              <th className="text-center">Player Name</th>
-              <th className="text-center">Type</th>
-              <th className="text-center">Amount</th>
-              <th className="text-center">Proof</th>
-              <th className="text-center">Status</th>
-              <th className="text-center">Verified By</th>
-              <th className="text-center">Remarks</th>
-              <th className="text-center">Transaction Date</th>
-              <th className="text-center" style={{ width: "120px" }}>
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody>{renderRows()}</tbody>
-        </table>
-      </div>
-    </div>
+    <ResponsiveTable
+      columns={columns}
+      rows={transactions}
+      loading={loading}
+      empty={empty}
+      actions={actions}
+    />
   );
 };
 

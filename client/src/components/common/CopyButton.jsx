@@ -19,7 +19,7 @@ const CopyButton = ({ value, label = "Copy" }) => {
   return (
     <button
       type="button"
-      className="btn btn-sm btn-outline-secondary kx-copy"
+      className="btn btn-sm btn-outline-secondary kx-copy text-nowrap flex-shrink-0"
       onClick={copy}
       aria-label={`${label}: ${value}`}
     >

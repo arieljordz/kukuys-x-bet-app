@@ -1,150 +1,135 @@
-import React from "react";
-import { Modal, Button, Form } from "react-bootstrap";
+import React, { useEffect, useMemo } from "react";
+import { Button, Form, Spinner } from "react-bootstrap";
+import ResponsiveSheet from "../../components/common/ResponsiveSheet";
 import { PaymentAccountEnum, StatusEnum } from "../../enums/enums";
 
-// Helper to title-case enum values
-const toTitleCase = (str) => str.charAt(0).toUpperCase() + str.slice(1);
+const FORM_ID = "payment-account-form";
+const PROVIDER_ICON = {
+  [PaymentAccountEnum.GCASH]: "fas fa-mobile-screen",
+  [PaymentAccountEnum.PAYMAYA]: "fas fa-mobile-screen",
+  [PaymentAccountEnum.BANK_TRANSFER]: "fas fa-building-columns",
+};
 
-// Reusable form group component
-const TextInput = ({
-  label,
-  name,
-  value,
-  onChange,
-  placeholder,
-  required = false,
-}) => (
-  <Form.Group>
-    <Form.Label>{label}</Form.Label>
-    <Form.Control
-      name={name}
-      value={value}
-      onChange={onChange}
-      placeholder={placeholder}
-      required={required}
-    />
-  </Form.Group>
-);
+const PaymentAccountModal = ({ isOpen, onClose, form, setForm, errors = {}, onSubmit, editingId, saving }) => {
+  const set = (name, value) => setForm((f) => ({ ...f, [name]: value }));
+  const isBank = form.provider === PaymentAccountEnum.BANK_TRANSFER;
 
-const PaymentAccountModal = ({
-  isOpen,
-  onClose,
-  form,
-  onChange,
-  onSubmit,
-  editingId,
-}) => {
-  const isBankTransfer = form.provider === PaymentAccountEnum.BANK_TRANSFER;
+  // Preview: a newly picked file, else the saved QR
+  const preview = useMemo(
+    () => (form.qrFile ? URL.createObjectURL(form.qrFile) : form.qrCode?.url || null),
+    [form.qrFile, form.qrCode]
+  );
+  useEffect(() => () => form.qrFile && preview && URL.revokeObjectURL(preview), [form.qrFile, preview]);
 
   return (
-    <Modal show={isOpen} onHide={onClose} backdrop="static">
-      <Form onSubmit={onSubmit}>
-        <Modal.Header closeButton>
-          <Modal.Title>
-            {editingId ? "Edit" : "Add"} Payment Account
-          </Modal.Title>
-        </Modal.Header>
-
-        <Modal.Body>
-          {/* Provider */}
-          <Form.Group>
-            <Form.Label>Provider</Form.Label>
-            <Form.Control
-              as="select"
-              name="provider"
-              value={form.provider}
-              onChange={onChange}
-              required
-            >
-              <option value="">-- Select Provider --</option>
-              {Object.entries(PaymentAccountEnum).map(([key, value]) => (
-                <option key={key} value={value}>
-                  {toTitleCase(value)}
-                </option>
-              ))}
-            </Form.Control>
-          </Form.Group>
-
-          {/* Conditionally show Bank Name */}
-          {isBankTransfer && (
-            <TextInput
-              label="Bank Name"
-              name="bankName"
-              value={form.bankName}
-              onChange={onChange}
-              placeholder="e.g. BDO, BPI"
-              required
-            />
-          )}
-
-          {/* Common Fields */}
-          <TextInput
-            label="Account Name"
-            name="accountName"
-            value={form.accountName}
-            onChange={onChange}
-            placeholder="e.g. John Doe"
-            required
-          />
-
-          <TextInput
-            label="Account Number"
-            name="accountNumber"
-            value={form.accountNumber}
-            onChange={onChange}
-            placeholder="e.g. 09171234567"
-            required
-          />
-
-          {/* Status */}
-          <Form.Group>
-            <Form.Label>Status</Form.Label>
-            <Form.Control
-              as="select"
-              name="status"
-              value={form.status}
-              onChange={onChange}
-              required
-            >
-              <option value="">-- Select Status --</option>
-              {Object.entries(StatusEnum).map(([key, value]) => (
-                <option key={key} value={value}>
-                  {toTitleCase(value)}
-                </option>
-              ))}
-            </Form.Control>
-          </Form.Group>
-
-          {/* QR Code Upload */}
-          <Form.Group>
-            <Form.Label>QR Code</Form.Label>
-            <Form.Control
-              type="file"
-              name="qrCode"
-              onChange={onChange}
-              accept="image/*"
-            />
-            {typeof form.qrCode === "string" && (
-              <img
-                src={form.qrCode}
-                alt="QR Preview"
-                className="mt-2"
-                width="120"
-              />
-            )}
-          </Form.Group>
-        </Modal.Body>
-
-        <Modal.Footer>
-          <Button variant="secondary" onClick={onClose}>
+    <ResponsiveSheet
+      show={isOpen}
+      onHide={onClose}
+      static
+      title={editingId ? "Edit payment account" : "New payment account"}
+      footer={
+        <>
+          <Button variant="outline-secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" variant="primary">
-            {editingId ? "Update" : "Save"}
+          <Button type="submit" form={FORM_ID} variant="primary" disabled={saving}>
+            {saving ? <Spinner size="sm" animation="border" role="status" aria-label="Saving" /> : editingId ? "Save changes" : "Add account"}
           </Button>
-        </Modal.Footer>
+        </>
+      }
+    >
+      <Form id={FORM_ID} noValidate onSubmit={onSubmit}>
+        <Form.Group className="mb-3">
+          <Form.Label as="div" id="pa-provider-label">
+            Provider
+          </Form.Label>
+          <div className="kx-account-options kx-account-options-row" role="radiogroup" aria-labelledby="pa-provider-label">
+            {Object.values(PaymentAccountEnum).map((p) => (
+              <label key={p} className={`kx-account-option ${form.provider === p ? "is-selected" : ""}`}>
+                <input
+                  type="radio"
+                  name="provider"
+                  value={p}
+                  checked={form.provider === p}
+                  onChange={() => set("provider", p)}
+                  className="visually-hidden"
+                />
+                <i className={PROVIDER_ICON[p]} aria-hidden="true"></i>
+                <span className="fw-semibold">{p}</span>
+              </label>
+            ))}
+          </div>
+          {errors.provider && <div className="invalid-feedback d-block">{errors.provider}</div>}
+        </Form.Group>
+
+        {isBank && (
+          <Form.Group className="mb-3" controlId="pa-bank">
+            <Form.Label>Bank name</Form.Label>
+            <Form.Control
+              value={form.bankName || ""}
+              onChange={(e) => set("bankName", e.target.value)}
+              placeholder="e.g. BDO, BPI"
+              isInvalid={!!errors.bankName}
+            />
+            <Form.Control.Feedback type="invalid">{errors.bankName}</Form.Control.Feedback>
+          </Form.Group>
+        )}
+
+        <Form.Group className="mb-3" controlId="pa-name">
+          <Form.Label>Account name</Form.Label>
+          <Form.Control
+            value={form.accountName}
+            onChange={(e) => set("accountName", e.target.value)}
+            placeholder="Name players will see"
+            autoComplete="off"
+            isInvalid={!!errors.accountName}
+          />
+          <Form.Control.Feedback type="invalid">{errors.accountName}</Form.Control.Feedback>
+        </Form.Group>
+
+        <Form.Group className="mb-3" controlId="pa-number">
+          <Form.Label>Account number</Form.Label>
+          <Form.Control
+            value={form.accountNumber}
+            onChange={(e) => set("accountNumber", e.target.value)}
+            placeholder={isBank ? "Bank account number" : "e.g. 09171234567"}
+            inputMode={isBank ? "text" : "tel"}
+            autoComplete="off"
+            isInvalid={!!errors.accountNumber}
+          />
+          <Form.Control.Feedback type="invalid">{errors.accountNumber}</Form.Control.Feedback>
+        </Form.Group>
+
+        <Form.Group className="mb-3">
+          <Form.Check
+            type="switch"
+            id="pa-status"
+            label="Show this account on the Deposit page"
+            checked={form.status === StatusEnum.ACTIVE}
+            onChange={(e) => set("status", e.target.checked ? StatusEnum.ACTIVE : StatusEnum.INACTIVE)}
+          />
+        </Form.Group>
+
+        <Form.Group controlId="pa-qr">
+          <Form.Label>
+            QR code <span className="text-muted fw-normal">(optional)</span>
+          </Form.Label>
+          <div className="d-flex align-items-center gap-3">
+            {preview && <img src={preview} alt="QR code preview" className="kx-qr-thumb" style={{ width: 88, height: 88 }} />}
+            <Form.Control
+              type="file"
+              accept="image/*"
+              onChange={(e) => set("qrFile", e.target.files?.[0] || null)}
+              isInvalid={!!errors.qrFile}
+            />
+          </div>
+          <Form.Control.Feedback type="invalid" className={errors.qrFile ? "d-block" : ""}>
+            {errors.qrFile}
+          </Form.Control.Feedback>
+          {editingId && form.qrCode?.url && !form.qrFile && <Form.Text>Pick a new image to replace the current QR.</Form.Text>}
+        </Form.Group>
       </Form>
-    </Modal>
+    </ResponsiveSheet>
   );
 };
 

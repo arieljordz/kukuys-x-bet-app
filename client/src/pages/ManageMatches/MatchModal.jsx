@@ -1,241 +1,243 @@
 import React from "react";
-import { Modal, Button, Form, Row, Col } from "react-bootstrap";
+import { Button, Form, Row, Col, Spinner } from "react-bootstrap";
+import ResponsiveSheet from "../../components/common/ResponsiveSheet";
 import { MatchStatusEnum, ResultsEnum } from "../../enums/enums";
 
-// Reusable text input group
-const TextInput = ({
-  label,
-  name,
-  value,
-  onChange,
-  placeholder,
-  required,
-  type = "text",
-}) => (
-  <Form.Group className="mb-3">
-    <Form.Label>{label}</Form.Label>
-    <Form.Control
-      type={type}
-      name={name}
-      value={value}
-      onChange={onChange}
-      required={required}
-      placeholder={placeholder}
-    />
-  </Form.Group>
+const FORM_ID = "match-form";
+
+const STATUS_HELP = {
+  [MatchStatusEnum.UPCOMING]: "Open — players can place bets.",
+  [MatchStatusEnum.ONGOING]: "Live — betting closes and final odds are locked.",
+  [MatchStatusEnum.COMPLETED]: "Finished — bets are settled and winnings paid out. This can't be undone.",
+};
+
+const TeamLineup = ({ label, side, players, errors, onChange, onAdd, onRemove }) => (
+  <div className="kx-team-block">
+    <div className="kx-team-block-head">
+      <span className={`kx-team-dot ${side === "B" ? "kx-team-dot-b" : ""}`} aria-hidden="true"></span>
+      {label} lineup
+      <span className="text-muted fw-normal small ms-auto">{players.length} players</span>
+    </div>
+
+    {players.map((p, i) => (
+      <div className="kx-player-row" key={i}>
+        <Form.Control
+          value={p.name}
+          name="name"
+          placeholder="Player name"
+          aria-label={`${label} player ${i + 1} name`}
+          onChange={(e) => onChange(i, "name", e.target.value)}
+          isInvalid={!!errors?.[i] && !p.name.trim()}
+        />
+        <Form.Control
+          value={p.role}
+          name="role"
+          placeholder="Role"
+          aria-label={`${label} player ${i + 1} role`}
+          onChange={(e) => onChange(i, "role", e.target.value)}
+          isInvalid={!!errors?.[i] && !p.role.trim()}
+        />
+        <Button
+          variant="outline-secondary"
+          onClick={() => onRemove(i)}
+          aria-label={`Remove ${label} player ${i + 1}`}
+        >
+          <i className="fas fa-xmark" aria-hidden="true"></i>
+        </Button>
+      </div>
+    ))}
+
+    {errors?.some(Boolean) && (
+      <div className="invalid-feedback d-block mb-2">Fill in a name and role for each player, or remove the row.</div>
+    )}
+
+    <Button variant="outline-secondary" size="sm" onClick={onAdd}>
+      <i className="fas fa-plus me-1" aria-hidden="true"></i>Add player
+    </Button>
+  </div>
 );
 
-// Player input row with custom X icon
-const PlayerInputRow = ({ player, index, team, onChange, onRemove }) => (
-  <Row className="align-items-center mb-2">
-    <Col>
-      <Form.Control
-        type="text"
-        name="name"
-        value={player.name}
-        placeholder="Player Name"
-        onChange={(e) => onChange(e, index, team)}
-        required
-      />
-    </Col>
-    <Col>
-      <Form.Control
-        type="text"
-        name="role"
-        value={player.role}
-        placeholder="Role"
-        onChange={(e) => onChange(e, index, team)}
-        required
-      />
-    </Col>
-    <Col xs="auto">
-      <i
-        className="fas fa-times text-danger ms-2 mt-1"
-        role="button"
-        onClick={() => onRemove(index, team)}
-      ></i>
-    </Col>
-  </Row>
-);
+const MatchModal = ({ isOpen, onClose, form, setForm, errors = {}, onSubmit, editingId, saving, original }) => {
+  const set = (name, value) => setForm((f) => ({ ...f, [name]: value }));
+  const team = (key) => ({
+    players: form[key],
+    errors: errors[key],
+    onChange: (i, field, value) =>
+      setForm((f) => ({
+        ...f,
+        [key]: f[key].map((p, idx) => (idx === i ? { ...p, [field]: value } : p)),
+      })),
+    onAdd: () => setForm((f) => ({ ...f, [key]: [...f[key], { name: "", role: "" }] })),
+    onRemove: (i) => setForm((f) => ({ ...f, [key]: f[key].filter((_, idx) => idx !== i) })),
+  });
 
-const MatchModal = ({
-  isOpen,
-  onClose,
-  form,
-  setForm,
-  onChange,
-  onSubmit,
-  editingId,
-}) => {
+  const origStatus = original?.status;
   const isCompleted = form.status === MatchStatusEnum.COMPLETED;
+  const locked = origStatus === MatchStatusEnum.COMPLETED;
+  // Server only edits teams/lineups while a match is still upcoming
+  const detailsLocked = !!editingId && origStatus !== MatchStatusEnum.UPCOMING;
 
-  const handlePlayerChange = (e, index, team) => {
-    const updatedPlayers = [...form[team]];
-    updatedPlayers[index][e.target.name] = e.target.value;
-    setForm({ ...form, [team]: updatedPlayers });
-  };
-
-  const handleAddPlayer = (team) => {
-    setForm({ ...form, [team]: [...form[team], { name: "", role: "" }] });
-  };
-
-  const handleRemovePlayer = (index, team) => {
-    const updatedPlayers = [...form[team]];
-    updatedPlayers.splice(index, 1);
-    setForm({ ...form, [team]: updatedPlayers });
-  };
+  const statusOptions = [MatchStatusEnum.UPCOMING, MatchStatusEnum.ONGOING, MatchStatusEnum.COMPLETED];
 
   return (
-    <Modal show={isOpen} onHide={onClose} backdrop="static" size="lg">
-      <Form onSubmit={onSubmit}>
-        <Modal.Header closeButton>
-          <Modal.Title>{editingId ? "Edit Match" : "Add Match"}</Modal.Title>
-        </Modal.Header>
-
-        <Modal.Body>
-          <Row>
-            <Col md={6}>
-              <TextInput
-                label="Team A"
-                name="teamA"
-                value={form.teamA}
-                onChange={onChange}
-                placeholder="Enter Team A name"
-                required
-              />
-            </Col>
-            <Col md={6}>
-              <TextInput
-                label="Team B"
-                name="teamB"
-                value={form.teamB}
-                onChange={onChange}
-                placeholder="Enter Team B name"
-                required
-              />
-            </Col>
-          </Row>
-
-          <Row>
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Team A Players</Form.Label>
-                {form.teamAPlayers.map((player, index) => (
-                  <PlayerInputRow
-                    key={`teamA-${index}`}
-                    player={player}
-                    index={index}
-                    team="teamAPlayers"
-                    onChange={handlePlayerChange}
-                    onRemove={handleRemovePlayer}
-                  />
-                ))}
-                <div>
-                  <i
-                    className="fas fa-plus text-success"
-                    role="button"
-                    onClick={() => handleAddPlayer("teamAPlayers")}
-                  ></i>
-                </div>
-              </Form.Group>
-            </Col>
-
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Team B Players</Form.Label>
-                {form.teamBPlayers.map((player, index) => (
-                  <PlayerInputRow
-                    key={`teamB-${index}`}
-                    player={player}
-                    index={index}
-                    team="teamBPlayers"
-                    onChange={handlePlayerChange}
-                    onRemove={handleRemovePlayer}
-                  />
-                ))}
-                <div>
-                  <i
-                    className="fas fa-plus text-success"
-                    role="button"
-                    onClick={() => handleAddPlayer("teamBPlayers")}
-                  ></i>
-                </div>
-              </Form.Group>
-            </Col>
-          </Row>
-
-          <Row>
-            <Col md={2}>
-              <TextInput
-                label="Best Of"
-                name="bestOf"
-                type="number"
-                value={form.bestOf}
-                onChange={onChange}
-                placeholder="e.g., 3"
-                required
-              />
-            </Col>
-            <Col md={4}>
-              <Form.Group>
-                <Form.Label>Start Time</Form.Label>
-                <Form.Control
-                  name="startTime"
-                  type="datetime-local"
-                  value={form.startTime}
-                  onChange={onChange}
-                  required
-                />
-              </Form.Group>
-            </Col>
-            <Col md={3}>
-              <Form.Group>
-                <Form.Label>Status</Form.Label>
-                <Form.Control
-                  as="select"
-                  name="status"
-                  value={form.status}
-                  onChange={onChange}
-                  required
-                >
-                  <option value={MatchStatusEnum.UPCOMING}>Upcoming</option>
-                  <option value={MatchStatusEnum.ONGOING}>Ongoing</option>
-                  <option value={MatchStatusEnum.COMPLETED}>Completed</option>
-                </Form.Control>
-              </Form.Group>
-            </Col>
-            <Col md={3}>
-              {editingId && isCompleted && (
-                <Form.Group>
-                  <Form.Label>Result</Form.Label>
-                  <Form.Control
-                    as="select"
-                    name="result"
-                    value={form.result || ""}
-                    onChange={onChange}
-                    required
-                  >
-                    <option value="">Select Result</option>
-                    <option value={ResultsEnum.TEAM_A}>Team A Wins</option>
-                    <option value={ResultsEnum.TEAM_B}>Team B Wins</option>
-                    <option value={ResultsEnum.DRAW}>Draw</option>
-                  </Form.Control>
-                </Form.Group>
-              )}
-            </Col>
-          </Row>
-        </Modal.Body>
-
-        <Modal.Footer>
-          <Button variant="secondary" onClick={onClose}>
+    <ResponsiveSheet
+      show={isOpen}
+      onHide={onClose}
+      static
+      size="lg"
+      title={editingId ? "Edit match" : "New match"}
+      footer={
+        <>
+          <Button variant="outline-secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" variant="primary">
-            {editingId ? "Update" : "Save"}
+          <Button type="submit" form={FORM_ID} variant="primary" disabled={saving || locked}>
+            {saving ? (
+              <Spinner size="sm" animation="border" role="status" aria-label="Saving" />
+            ) : editingId ? (
+              "Save changes"
+            ) : (
+              "Create match"
+            )}
           </Button>
-        </Modal.Footer>
+        </>
+      }
+    >
+      <Form id={FORM_ID} noValidate onSubmit={onSubmit}>
+        {locked && (
+          <div className="alert alert-secondary d-flex gap-2" role="status">
+            <i className="fas fa-lock mt-1" aria-hidden="true"></i>
+            <div>This match is finished and its bets are settled, so it can't be changed.</div>
+          </div>
+        )}
+
+        <fieldset disabled={locked}>
+          <Row className="g-3 mb-3">
+            <Col md={6}>
+              <Form.Group controlId="m-teamA">
+                <Form.Label>Team A</Form.Label>
+                <Form.Control
+                  value={form.teamA}
+                  onChange={(e) => set("teamA", e.target.value)}
+                  placeholder="e.g. Team Palos"
+                  isInvalid={!!errors.teamA}
+                  disabled={detailsLocked}
+                />
+                <Form.Control.Feedback type="invalid">{errors.teamA}</Form.Control.Feedback>
+              </Form.Group>
+            </Col>
+            <Col md={6}>
+              <Form.Group controlId="m-teamB">
+                <Form.Label>Team B</Form.Label>
+                <Form.Control
+                  value={form.teamB}
+                  onChange={(e) => set("teamB", e.target.value)}
+                  placeholder="e.g. Team Kuku"
+                  isInvalid={!!errors.teamB}
+                  disabled={detailsLocked}
+                />
+                <Form.Control.Feedback type="invalid">{errors.teamB}</Form.Control.Feedback>
+              </Form.Group>
+            </Col>
+          </Row>
+
+          <Row className="g-3 mb-3">
+            <Col xs={5} md={3}>
+              <Form.Group controlId="m-bestOf">
+                <Form.Label>Best of</Form.Label>
+                <Form.Select
+                  value={form.bestOf}
+                  onChange={(e) => set("bestOf", Number(e.target.value))}
+                  disabled={detailsLocked}
+                >
+                  {[1, 3, 5, 7].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+            </Col>
+            <Col xs={7} md={5}>
+              <Form.Group controlId="m-start">
+                <Form.Label>Start time</Form.Label>
+                <Form.Control
+                  type="datetime-local"
+                  value={form.startTime}
+                  onChange={(e) => set("startTime", e.target.value)}
+                  isInvalid={!!errors.startTime}
+                  disabled={!!editingId}
+                />
+                <Form.Control.Feedback type="invalid">{errors.startTime}</Form.Control.Feedback>
+                {editingId && <Form.Text>Set when the match is created.</Form.Text>}
+              </Form.Group>
+            </Col>
+            {editingId && (
+              <Col md={4}>
+                <Form.Group controlId="m-status">
+                  <Form.Label>Status</Form.Label>
+                  <Form.Select value={form.status} onChange={(e) => set("status", e.target.value)}>
+                    {statusOptions.map((s) => (
+                      <option key={s} value={s}>
+                        {s === MatchStatusEnum.UPCOMING ? "Upcoming (open)" : s === MatchStatusEnum.ONGOING ? "Ongoing (live)" : "Completed"}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+            )}
+          </Row>
+
+          {editingId && STATUS_HELP[form.status] && form.status !== origStatus && (
+            <div className={`alert ${isCompleted ? "alert-warning" : "alert-info"} d-flex gap-2 py-2`} role="status">
+              <i className={`fas ${isCompleted ? "fa-triangle-exclamation" : "fa-circle-info"} mt-1`} aria-hidden="true"></i>
+              <div>{STATUS_HELP[form.status]}</div>
+            </div>
+          )}
+
+          {editingId && isCompleted && (
+            <Form.Group className="mb-3">
+              <Form.Label as="div" id="m-result-label">
+                Result
+              </Form.Label>
+              <div className="kx-chips" role="radiogroup" aria-labelledby="m-result-label">
+                {[
+                  [ResultsEnum.TEAM_A, `${form.teamA || "Team A"} wins`],
+                  [ResultsEnum.TEAM_B, `${form.teamB || "Team B"} wins`],
+                  [ResultsEnum.DRAW, "Draw"],
+                ].map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={form.result === value}
+                    className={`kx-chip ${form.result === value ? "active" : ""}`}
+                    onClick={() => set("result", value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {errors.result && <div className="invalid-feedback d-block">{errors.result}</div>}
+            </Form.Group>
+          )}
+
+          <fieldset disabled={detailsLocked}>
+            <Row className="g-3">
+              <Col md={6}>
+                <TeamLineup label={form.teamA || "Team A"} side="A" {...team("teamAPlayers")} />
+              </Col>
+              <Col md={6}>
+                <TeamLineup label={form.teamB || "Team B"} side="B" {...team("teamBPlayers")} />
+              </Col>
+            </Row>
+            {detailsLocked && !locked && (
+              <Form.Text className="d-block mt-2">Teams and lineups can only be changed while the match is upcoming.</Form.Text>
+            )}
+          </fieldset>
+        </fieldset>
       </Form>
-    </Modal>
+    </ResponsiveSheet>
   );
 };
 

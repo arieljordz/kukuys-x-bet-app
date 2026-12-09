@@ -1,100 +1,126 @@
-import React, { useEffect, useState } from "react";
-import { Card } from "react-bootstrap";
-import SearchBar from "../../components/common/SearchBar";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Button } from "react-bootstrap";
+import PageHeader from "../../components/common/PageHeader";
+import AdminToolbar from "../../components/common/AdminToolbar";
+import FilterChips from "../../components/common/FilterChips";
 import PaginationControls from "../../components/common/PaginationControls";
+import EmptyState from "../../components/common/EmptyState";
+import usePagedList from "../../hooks/usePagedList";
 import { getUsers } from "../../services/userService";
+import { formatCurrency } from "../../utils/formatUtils";
 import UserTable from "./UserTable";
-import { toast } from "react-toastify";
 import BroadcastModal from "./BroadcastModal";
 
 const UserPage = () => {
   const [users, setUsers] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
-  const [showBroadcastModal, setShowBroadcastModal] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [role, setRole] = useState("all");
+  const [showBroadcast, setShowBroadcast] = useState(false);
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const fetchUsers = async () => {
+  const load = useCallback(async () => {
+    setLoadError(false);
     try {
       const data = await getUsers();
-      setUsers(data);
+      setUsers([...(data || [])].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
     } catch (err) {
       console.error("Error fetching users:", err);
-      toast.error("Failed to load users.");
+      setLoadError(true);
+    } finally {
+      setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm]);
+    load();
+  }, [load]);
 
-  const filteredUsers = users.filter(
-    (user) =>
-      user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      user.email?.toLowerCase().includes(searchTerm.toLowerCase())
+  const filtered = useMemo(
+    () => users.filter((u) => role === "all" || (role === "admin" ? u.role === "admin" : u.role !== "admin")),
+    [users, role]
   );
+  const search = useCallback(
+    (u, term) => [u.name, u.email, u.username, u.phone].some((v) => v?.toLowerCase().includes(term)),
+    []
+  );
+  const list = usePagedList(filtered, search, 10);
 
-  const totalItems = filteredUsers.length;
-  const resolvedItemsPerPage =
-    itemsPerPage === "All" ? totalItems : parseInt(itemsPerPage, 10);
-  const totalPages = Math.ceil(totalItems / resolvedItemsPerPage);
-  const indexOfLastItem = currentPage * resolvedItemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - resolvedItemsPerPage;
-  const currentItems = filteredUsers.slice(indexOfFirstItem, indexOfLastItem);
+  const players = users.filter((u) => u.role !== "admin");
+  const totalBalance = players.reduce((sum, u) => sum + (Number(u.wallet) || 0), 0);
 
   return (
-    <section className="content">
-      <div className="container-fluid">
-        <div className="row justify-content-center">
-          <div className="col-md-10">
-            <Card className="shadow">
-              <div className="card-header bg-primary text-white">
-                <h5 className="mb-0">User Management</h5>
-              </div>
-              <div className="card-body">
-                <div className="mb-3">
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => setShowBroadcastModal(true)}
-                  >
-                    <i className="fas fa-bullhorn me-1"></i> Broadcast Message
-                  </button>
-                </div>
+    <section>
+      <PageHeader
+        title="Users"
+        subtitle={loading ? "Loading…" : `${users.length} accounts`}
+        actions={
+          <Button variant="primary" onClick={() => setShowBroadcast(true)}>
+            <i className="fas fa-bullhorn me-2" aria-hidden="true"></i>Broadcast
+          </Button>
+        }
+      />
 
-                <SearchBar
-                  searchTerm={searchTerm}
-                  onSearchChange={setSearchTerm}
-                  itemsPerPage={itemsPerPage}
-                  onItemsPerPageChange={(val) => setItemsPerPage(val)}
-                />
-
-                <UserTable users={currentItems} />
-
-                <PaginationControls
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  totalItems={totalItems}
-                  indexOfFirstItem={indexOfFirstItem}
-                  indexOfLastItem={indexOfLastItem}
-                  onPageChange={setCurrentPage}
-                />
-              </div>
-              <div className="card-footer text-muted text-end">
-                Total Users: {users.length}
-              </div>
-            </Card>
+      {!loading && !loadError && (
+        <div className="kx-stats">
+          <div className="kx-stat">
+            <div className="kx-stat-label">Players</div>
+            <div className="kx-stat-value">{players.length}</div>
           </div>
+          <div className="kx-stat">
+            <div className="kx-stat-label">Admins</div>
+            <div className="kx-stat-value">{users.length - players.length}</div>
+          </div>
+          <div className="kx-stat">
+            <div className="kx-stat-label">Player balances</div>
+            <div className="kx-stat-value">{formatCurrency(totalBalance)}</div>
+          </div>
+        </div>
+      )}
+
+      <div className="card">
+        <div className="card-body">
+          {loadError ? (
+            <EmptyState icon="fas fa-wifi" title="Couldn't load users" action={{ label: "Try again", onClick: load }} />
+          ) : (
+            <>
+              <AdminToolbar
+                search={list.search}
+                onSearch={list.setSearch}
+                placeholder="Search name, email, phone…"
+                filters={
+                  <FilterChips
+                    label="Role"
+                    value={role}
+                    onChange={setRole}
+                    options={[
+                      { value: "all", label: "All" },
+                      { value: "user", label: "Players" },
+                      { value: "admin", label: "Admins" },
+                    ]}
+                  />
+                }
+                activeFilters={role !== "all" ? 1 : 0}
+                onClearFilters={() => setRole("all")}
+              />
+              <UserTable
+                users={list.pageItems}
+                loading={loading}
+                empty={{ icon: "fas fa-user-slash", title: "No matching users", message: "Try another filter or search." }}
+              />
+              <PaginationControls
+                currentPage={list.page}
+                totalPages={list.totalPages}
+                totalItems={list.totalItems}
+                indexOfFirstItem={list.start}
+                indexOfLastItem={list.end}
+                onPageChange={list.setPage}
+              />
+            </>
+          )}
         </div>
       </div>
 
-      <BroadcastModal
-        show={showBroadcastModal}
-        onClose={() => setShowBroadcastModal(false)}
-      />
+      <BroadcastModal show={showBroadcast} onClose={() => setShowBroadcast(false)} recipients={users.length} />
     </section>
   );
 };

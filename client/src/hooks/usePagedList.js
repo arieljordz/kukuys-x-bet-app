@@ -18,13 +18,14 @@ const usePagedList = (items, matches, initialPageSize = 10) => {
 
   const size = pageSize === "All" ? Math.max(filtered.length, 1) : Number(pageSize);
   const totalPages = Math.max(1, Math.ceil(filtered.length / size));
-  const start = (page - 1) * size;
+  const current = Math.min(page, totalPages);
+  const start = (current - 1) * size;
   const pageItems = filtered.slice(start, start + size);
 
   return {
     search,
     setSearch,
-    page,
+    page: current,
     setPage,
     pageSize,
     setPageSize,

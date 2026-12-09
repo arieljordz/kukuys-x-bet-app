@@ -14,6 +14,7 @@ import EmptyState from "./EmptyState";
  *   aside: true,              // shown at the top-right of the card (e.g. a status badge)
  *   card: true,               // shown on the card without expanding (default: first 3 others)
  *   hideOnCard: true,         // never shown on cards (e.g. the actions column)
+ *   hideOnDesktop: true,      // only shown on phone cards (e.g. details folded into another column)
  *   className: "text-end",    // td/th class on desktop
  * }]
  * actions: (row) => node      // buttons; last column on desktop, footer on cards
@@ -64,7 +65,8 @@ const ResponsiveTable = ({
     );
   }
 
-  const colCount = columns.length + (actions ? 1 : 0) + (startIndex != null ? 1 : 0);
+  const tableCols = columns.filter((c) => !c.hideOnDesktop);
+  const colCount = tableCols.length + (actions ? 1 : 0) + (startIndex != null ? 1 : 0);
 
   return (
     <div className={`kx-rtable table-responsive ${className}`}>
@@ -72,7 +74,7 @@ const ResponsiveTable = ({
         <thead>
           <tr>
             {startIndex != null && <th scope="col">#</th>}
-            {columns.map((col) => (
+            {tableCols.map((col) => (
               <th key={col.key} scope="col" className={col.className}>
                 {col.label}
               </th>
@@ -91,7 +93,7 @@ const ResponsiveTable = ({
             rows.map((row, i) => (
               <tr key={row[keyField] ?? i}>
                 {startIndex != null && <td className="text-muted">{startIndex + i + 1}</td>}
-                {columns.map((col) => (
+                {tableCols.map((col) => (
                   <td key={col.key} className={col.className}>
                     {cell(col, row)}
                   </td>

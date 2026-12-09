@@ -1,117 +1,74 @@
 import React from "react";
+import { Button } from "react-bootstrap";
+import ResponsiveTable from "../../components/common/ResponsiveTable";
 import { formatDateTime } from "../../utils/formatUtils";
+import { getMatchState } from "../../utils/matchUtils";
 
-const MatchTable = ({ matches = [], onEdit, onDelete }) => {
-  const renderStatusBadge = (status) => {
-    const colorMap = {
-      upcoming: "primary",
-      ongoing: "warning",
-      completed: "success",
-    };
-    const color = colorMap[status] || "secondary";
-    return (
-      <span className={`badge rounded-pill text-bg-${color}`}>
-        {status || "Unknown"}
-      </span>
-    );
-  };
-
-  const getWinnerTeamName = (match) => {
-    if (!match || !match.result) return "UNKNOWN";
-    return match[match.result] || "UNKNOWN";
-  };
-
-  const renderPlayers = (players) => {
-    return (
-      <ul className="list-unstyled mb-0">
-        {players?.map((p, i) => (
-          <li key={i}>
-            {p.name} - {p.role}
-          </li>
-        ))}
-      </ul>
-    );
-  };
-
-  const renderRows = () => {
-    if (matches.length === 0) {
-      return (
-        <tr>
-          <td colSpan="8" className="text-center text-muted py-3">
-            No matches found.
-          </td>
-        </tr>
-      );
-    }
-
-    return matches.map((match, index) => (
-      <tr key={match._id}>
-        <td className="text-center align-middle">{index + 1}</td>
-        <td className="align-middle text-center">
-          <strong>{match.teamA}</strong>
-          {renderPlayers(match.teamAPlayers)}
-        </td>
-        <td className="align-middle text-center">
-          <strong>{match.teamB}</strong>
-          {renderPlayers(match.teamBPlayers)}
-        </td>
-        <td className="text-center align-middle">BO{match.bestOf}</td>
-        <td className="text-center align-middle">
-          {formatDateTime(match.startTime)}
-        </td>
-        <td className="text-center align-middle">
-          {renderStatusBadge(match.status)}
-        </td>
-        <td className="text-center align-middle">{getWinnerTeamName(match)}</td>
-        <td className="text-center align-middle">
-          <button
-            className="btn btn-sm btn-warning me-1"
-            onClick={() => onEdit?.(match)}
-            title="Edit"
-          >
-            <i className="fas fa-edit" />
-          </button>
-          <button
-            className="btn btn-sm btn-danger"
-            onClick={() => onDelete?.(match._id)}
-            title="Delete"
-          >
-            <i className="fas fa-trash-alt" />
-          </button>
-        </td>
-      </tr>
-    ));
-  };
-
-  return (
-    <div className="card">
-      <div className="card-header">
-        <h3 className="card-title mb-0">Match List</h3>
-      </div>
-
-      <div className="card-body table-responsive p-0">
-        <table className="table table-bordered table-hover mb-0">
-          <thead className="thead-light">
-            <tr>
-              <th className="text-center" style={{ width: "40px" }}>
-                #
-              </th>
-              <th className="text-center">Team A</th>
-              <th className="text-center">Team B</th>
-              <th className="text-center">Best Of</th>
-              <th className="text-center">Start Time</th>
-              <th className="text-center">Status</th>
-              <th className="text-center">Match Winner</th>
-              <th className="text-center" style={{ width: "110px" }}>
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody>{renderRows()}</tbody>
-        </table>
-      </div>
-    </div>
-  );
+const winner = (m) => {
+  if (!m.result) return "—";
+  if (m.result === "draw") return "Draw";
+  return m[m.result] || "—";
 };
+
+const lineup = (players = []) =>
+  players.length ? players.map((p) => `${p.name} (${p.role})`).join(", ") : "No lineup";
+
+const columns = [
+  {
+    key: "teams",
+    label: "Match",
+    title: true,
+    render: (m) => (
+      <span className="d-inline-flex align-items-center gap-2 flex-wrap">
+        <span className="kx-team-dot" aria-hidden="true"></span>
+        {m.teamA}
+        <span className="kx-vs">vs</span>
+        <span className="kx-team-dot kx-team-dot-b" aria-hidden="true"></span>
+        {m.teamB}
+        <span className="kx-sub d-none d-md-block w-100">
+          {(m.teamAPlayers?.length || 0)} v {(m.teamBPlayers?.length || 0)} players
+        </span>
+      </span>
+    ),
+  },
+  {
+    key: "status",
+    label: "Status",
+    aside: true,
+    render: (m) => {
+      const s = getMatchState(m);
+      return (
+        <span className={`badge rounded-pill text-bg-${s.variant} kx-state-badge`}>
+          <i className={`${s.icon} me-1`} aria-hidden="true"></i>
+          {s.label}
+        </span>
+      );
+    },
+  },
+  { key: "startTime", label: "Starts", card: true, className: "text-nowrap", render: (m) => formatDateTime(m.startTime) },
+  { key: "bestOf", label: "Format", card: true, render: (m) => `Best of ${m.bestOf}` },
+  { key: "winner", label: "Winner", card: true, render: winner },
+  { key: "lineupA", label: "Team A lineup", hideOnDesktop: true, render: (m) => lineup(m.teamAPlayers) },
+  { key: "lineupB", label: "Team B lineup", hideOnDesktop: true, render: (m) => lineup(m.teamBPlayers) },
+];
+
+const MatchTable = ({ matches = [], loading, empty, onEdit, onDelete }) => (
+  <ResponsiveTable
+    columns={columns}
+    rows={matches}
+    loading={loading}
+    empty={empty}
+    actions={(m) => (
+      <>
+        <Button size="sm" variant="outline-secondary" onClick={() => onEdit(m)} aria-label={`Edit ${m.teamA} vs ${m.teamB}`}>
+          <i className="fas fa-pen me-1" aria-hidden="true"></i>Edit
+        </Button>
+        <Button size="sm" variant="outline-danger" onClick={() => onDelete(m)} aria-label={`Delete ${m.teamA} vs ${m.teamB}`}>
+          <i className="fas fa-trash-can me-1" aria-hidden="true"></i>Delete
+        </Button>
+      </>
+    )}
+  />
+);
 
 export default MatchTable;
