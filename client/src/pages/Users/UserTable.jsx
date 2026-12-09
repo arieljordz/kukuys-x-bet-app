@@ -12,7 +12,7 @@ const UserTable = ({ users = [] }) => {
     const color = colorMap[role?.toLowerCase()] || "secondary";
 
     return (
-      <span className={`badge badge-pill badge-${color}`}>
+      <span className={`badge rounded-pill text-bg-${color}`}>
         {role?.toUpperCase() || "UNKNOWN"}
       </span>
     );

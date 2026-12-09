@@ -6,42 +6,37 @@ const SearchBar = ({
   itemsPerPage = 5,
   onItemsPerPageChange,
   itemsPerPageOptions = [5, 10, 20, 50, "All"],
-  icon = "🔍",
-}) => {
-  return (
-    <div className="row mb-3 align-items-center">
-      <div className="col-md-4 mb-2 mb-md-0">
-        <div className="input-group">
-          <div className="input-group-prepend">
-            <span className="input-group-text">{icon}</span>
-          </div>
-          <input
-            type="text"
-            className="form-control"
-            placeholder="Search..."
-            value={searchTerm}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <div className="col-md-8 text-md-right">
-        <div className="form-group mb-0 ml-auto" style={{ maxWidth: "150px" }}>
-          <select
-            className="form-control"
-            value={itemsPerPage}
-            onChange={(e) => onItemsPerPageChange(e.target.value)}
-          >
-            {itemsPerPageOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                Show {opt}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+  placeholder = "Search…",
+}) => (
+  <div className="d-flex gap-2 mb-3 align-items-stretch">
+    <div className="input-group flex-grow-1" style={{ maxWidth: 420 }}>
+      <span className="input-group-text" aria-hidden="true">
+        <i className="fas fa-magnifying-glass"></i>
+      </span>
+      <input
+        type="search"
+        className="form-control"
+        placeholder={placeholder}
+        aria-label="Search"
+        value={searchTerm}
+        onChange={(e) => onSearchChange(e.target.value)}
+      />
     </div>
-  );
-};
+
+    <select
+      className="form-select ms-auto"
+      style={{ width: "auto" }}
+      aria-label="Rows per page"
+      value={itemsPerPage}
+      onChange={(e) => onItemsPerPageChange(e.target.value)}
+    >
+      {itemsPerPageOptions.map((opt) => (
+        <option key={opt} value={opt}>
+          Show {opt}
+        </option>
+      ))}
+    </select>
+  </div>
+);
 
 export default SearchBar;

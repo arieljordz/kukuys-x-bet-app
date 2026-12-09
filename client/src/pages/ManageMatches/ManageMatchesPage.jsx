@@ -157,7 +157,7 @@ const ManageMatchesPage = () => {
                       setIsModalOpen(true);
                     }}
                   >
-                    <i className="fas fa-plus mr-1"></i> Add Match
+                    <i className="fas fa-plus me-1"></i> Add Match
                   </button>
                 </div>
 

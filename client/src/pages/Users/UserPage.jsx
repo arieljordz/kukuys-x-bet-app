@@ -61,7 +61,7 @@ const UserPage = () => {
                     className="btn btn-primary"
                     onClick={() => setShowBroadcastModal(true)}
                   >
-                    <i className="fas fa-bullhorn mr-1"></i> Broadcast Message
+                    <i className="fas fa-bullhorn me-1"></i> Broadcast Message
                   </button>
                 </div>
 

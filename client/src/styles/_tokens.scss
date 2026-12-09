@@ -1,0 +1,42 @@
+// App-level design tokens. Bootstrap's own --bs-* variables switch with
+// data-bs-theme; these extend them for app surfaces and team colors.
+:root,
+[data-bs-theme="light"] {
+  --kx-surface: #ffffff;
+  --kx-surface-2: #efebe1;
+  --kx-surface-raised: #ffffff;
+  --kx-border: #e3ded2;
+  --kx-muted: #5f5f6b;
+  --kx-chrome-bg: rgba(255, 255, 255, 0.92);
+  --kx-shadow: 0 1px 2px rgba(23, 23, 26, 0.06), 0 4px 16px rgba(23, 23, 26, 0.06);
+  --kx-skeleton: #e7e2d6;
+  --kx-skeleton-shine: #f3efe6;
+
+  --kx-team-a: #2563eb;
+  --kx-team-a-contrast: #ffffff;
+  --kx-team-b: #fd7e14;
+  --kx-team-b-contrast: #1a1a1a;
+
+  --kx-topbar-h: 56px;
+  --kx-tabbar-h: 64px;
+  --kx-sidebar-w: 248px;
+  --kx-sidebar-w-collapsed: 76px;
+  --kx-tap: 44px;
+}
+
+[data-bs-theme="dark"] {
+  --kx-surface: #18181d;
+  --kx-surface-2: #212128;
+  --kx-surface-raised: #26262e;
+  --kx-border: #2c2c35;
+  --kx-muted: #a9a7a0;
+  --kx-chrome-bg: rgba(15, 15, 18, 0.92);
+  --kx-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.35);
+  --kx-skeleton: #24242b;
+  --kx-skeleton-shine: #2f2f38;
+
+  --kx-team-a: #3b82f6;
+  --kx-team-a-contrast: #ffffff;
+  --kx-team-b: #fd7e14;
+  --kx-team-b-contrast: #1a1a1a;
+}

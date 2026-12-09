@@ -156,7 +156,7 @@ const PaymentAccountsPage = () => {
               <div className="card-body">
                 <div className="mb-3">
                   <button className="btn btn-primary" onClick={handleOpenModal}>
-                    <i className="fas fa-plus mr-1"></i> Add Payment Account
+                    <i className="fas fa-plus me-1"></i> Add Payment Account
                   </button>
                 </div>
 

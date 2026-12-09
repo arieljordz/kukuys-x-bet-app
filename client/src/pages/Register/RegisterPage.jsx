@@ -4,9 +4,9 @@ import RegisterForm from "./RegisterForm";
 
 const RegisterPage = () => {
   return (
-    <div className="hold-transition login-page bg-light">
-      <div className="login-box">
-        <div className="card card-outline card-primary shadow">
+    <div className="kx-auth">
+      <div className="kx-auth-card">
+        <div className="card">
           <div className="card-body">
             <RegisterForm />
             <div className="text-center mt-3">

@@ -15,7 +15,7 @@ const VerificationTable = ({
     // console.log("status:", status);
     const color = statusColorMap?.[status] || "secondary";
     return (
-      <span className={`badge badge-pill badge-${color}`}>
+      <span className={`badge rounded-pill text-bg-${color}`}>
         {status || "Unknown"}
       </span>
     );
@@ -65,7 +65,7 @@ const VerificationTable = ({
         </td>
         <td className="text-center align-middle">
           <button
-            className="btn btn-sm btn-success mr-1"
+            className="btn btn-sm btn-success me-1"
             onClick={() => onApprove?.(txn)}
             disabled={txn.status !== TransactionStatusEnum.PENDING}
             title="Approve"

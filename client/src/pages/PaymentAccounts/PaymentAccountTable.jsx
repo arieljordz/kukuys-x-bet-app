@@ -12,7 +12,7 @@ const PaymentAccountTable = ({
   const renderStatusBadge = (status) => {
     const color = statusColorMap?.[status] || "secondary";
     return (
-      <span className={`badge badge-pill badge-${color}`}>
+      <span className={`badge rounded-pill text-bg-${color}`}>
         {status || "Unknown"}
       </span>
     );
@@ -44,7 +44,7 @@ const PaymentAccountTable = ({
         </td>
         <td className="text-center align-middle">
           <button
-            className="btn btn-sm btn-warning mr-1"
+            className="btn btn-sm btn-warning me-1"
             onClick={() => onEdit?.(account)}
             title="Edit"
           >

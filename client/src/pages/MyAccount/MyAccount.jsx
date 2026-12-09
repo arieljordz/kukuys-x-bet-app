@@ -2,8 +2,11 @@ import React, { useState, useEffect } from "react";
 import { Form, Button, Card, Spinner } from "react-bootstrap";
 import { getUserProfile, updateUserProfile } from "../../services/userService";
 import { toast } from "react-toastify";
+import ThemeToggle from "../../components/common/ThemeToggle";
+import useSignOut from "../../hooks/useSignOut";
 
 function MyAccount() {
+  const signOut = useSignOut();
   const [userData, setUserData] = useState(null);
   const [form, setForm] = useState(null);
   const [editMode, setEditMode] = useState(false);
@@ -148,6 +151,17 @@ function MyAccount() {
                     </Button>
                   )}
                 </Form>
+              </Card.Body>
+            </Card>
+
+            {/* Settings & sign-out (phones have no side menu, so these live here) */}
+            <Card className="mt-3">
+              <Card.Body className="d-flex flex-column gap-3">
+                <ThemeToggle />
+                <Button variant="outline-danger" onClick={signOut} className="w-100">
+                  <i className="fas fa-right-from-bracket me-2" aria-hidden="true"></i>
+                  Log out
+                </Button>
               </Card.Body>
             </Card>
           </div>

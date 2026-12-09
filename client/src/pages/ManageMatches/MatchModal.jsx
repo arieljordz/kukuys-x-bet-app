@@ -50,7 +50,7 @@ const PlayerInputRow = ({ player, index, team, onChange, onRemove }) => (
     </Col>
     <Col xs="auto">
       <i
-        className="fas fa-times text-danger ml-2 mt-1"
+        className="fas fa-times text-danger ms-2 mt-1"
         role="button"
         onClick={() => onRemove(index, team)}
       ></i>

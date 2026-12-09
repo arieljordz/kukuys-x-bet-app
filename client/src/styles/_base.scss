@@ -1,0 +1,108 @@
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  font-feature-settings: "tnum" 1, "cv11" 1; // tabular figures for money/odds
+}
+
+// Surfaces follow the theme tokens
+.card {
+  --bs-card-bg: var(--kx-surface);
+  --bs-card-border-color: var(--kx-border);
+  --bs-card-cap-bg: transparent;
+  box-shadow: var(--kx-shadow);
+}
+
+.modal {
+  --bs-modal-bg: var(--kx-surface-raised);
+  --bs-modal-border-color: var(--kx-border);
+}
+
+.offcanvas {
+  --bs-offcanvas-bg: var(--kx-surface-raised);
+}
+
+.dropdown-menu {
+  --bs-dropdown-bg: var(--kx-surface-raised);
+  --bs-dropdown-border-color: var(--kx-border);
+  box-shadow: var(--kx-shadow);
+}
+
+.table {
+  --bs-table-bg: transparent;
+}
+
+.text-muted,
+.text-body-secondary {
+  color: var(--kx-muted) !important;
+}
+
+// ---- Accessibility baseline ----
+
+// Visible keyboard focus everywhere
+:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+// 44px tap targets on touch devices
+@media (pointer: coarse) {
+  .btn,
+  .form-control,
+  .form-select,
+  .page-link,
+  .nav-link,
+  .dropdown-item,
+  .list-group-item-action {
+    min-height: var(--kx-tap);
+  }
+
+  .btn,
+  .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+// 16px inputs on phones so iOS Safari does not zoom on focus
+@include media-breakpoint-down(md) {
+  .form-control,
+  .form-select,
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.visually-hidden-focusable:focus {
+  position: fixed !important;
+  top: 8px;
+  left: 8px;
+  z-index: 2000;
+  padding: 0.5rem 1rem;
+  background: var(--bs-primary);
+  color: #fff;
+  border-radius: var(--bs-border-radius);
+}
+
+.min-w-0 {
+  min-width: 0;
+}

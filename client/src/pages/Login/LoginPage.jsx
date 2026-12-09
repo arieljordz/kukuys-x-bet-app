@@ -3,9 +3,9 @@ import LoginForm from "./LoginForm";
 
 const LoginPage = () => {
   return (
-    <div className="hold-transition login-page bg-light">
-      <div className="login-box">
-        <div className="card card-outline card-primary shadow">
+    <div className="kx-auth">
+      <div className="kx-auth-card">
+        <div className="card">
           <div className="card-body">
             <LoginForm />
           </div>

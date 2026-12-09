@@ -7,7 +7,7 @@ const TransactionTable = ({ transactions = [], statusColorMap }) => {
   const renderStatusBadge = (status) => {
     const color = statusColorMap?.[status] || "secondary";
     return (
-      <span className={`badge badge-pill badge-${color}`}>
+      <span className={`badge rounded-pill text-bg-${color}`}>
         {status || "Unknown"}
       </span>
     );

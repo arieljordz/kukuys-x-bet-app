@@ -24,7 +24,7 @@ const BetHistoryTable = ({ bets = [] }) => {
     const color = colorMap[status?.toLowerCase()] || "secondary";
 
     return (
-      <span className={`badge badge-pill badge-${color}`}>
+      <span className={`badge rounded-pill text-bg-${color}`}>
         {status?.toUpperCase() || "UNKNOWN"}
       </span>
     );

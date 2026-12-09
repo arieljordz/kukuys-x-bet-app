@@ -1,52 +1,45 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import ThemeToggle from "../common/ThemeToggle";
-import NotificationDropdown from "../common/NotificationDropdown";
+import NotificationBell from "../common/NotificationBell";
 import { formatCurrency } from "../../utils/formatUtils";
+import Brand from "./Brand";
+import { getPageTitle } from "./navConfig";
 
-const Header = () => {
-  const { logout, user } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = async () => {
-    await logout();
-    navigate("/");
-  };
+const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const balance = formatCurrency(user?.wallet ?? 0);
 
   return (
-    <nav className="main-header navbar navbar-expand navbar-white navbar-light fixed-top">
-      <ul className="navbar-nav">
-        <li className="nav-item">
-          <a className="nav-link" data-widget="pushmenu" href="#" role="button">
-            <i className="fas fa-bars"></i>
-          </a>
-        </li>
-      </ul>
+    <header className="kx-topbar">
+      {/* Phones: brand on the left */}
+      <Brand className="d-md-none" />
 
-      <ul className="navbar-nav ml-auto align-items-center">
-        <NotificationDropdown />
+      {/* Tablet/desktop: collapse toggle + page title */}
+      <button
+        type="button"
+        className="kx-icon-btn d-none d-md-inline-flex"
+        onClick={onToggleSidebar}
+        aria-label={sidebarCollapsed ? "Expand menu" : "Collapse menu"}
+        aria-expanded={!sidebarCollapsed}
+      >
+        <i className="fas fa-bars" aria-hidden="true"></i>
+      </button>
+      <h1 className="kx-topbar-title d-none d-md-block">{getPageTitle(pathname)}</h1>
 
-        <li className="nav-item mr-3">
-          <div className="nav-link d-flex align-items-center">
-            <i className="fas fa-wallet mr-1 text-success"></i>
-            <span className="font-weight-bold">
-              Wallet: {formatCurrency(user?.wallet ?? 0)}
-            </span>
-          </div>
-        </li>
-
-        <li className="nav-item mr-3">
-          <button className="nav-link btn btn-link" onClick={handleLogout}>
-            <i className="fas fa-sign-out-alt"></i> Logout
-          </button>
-        </li>
-
-        <li className="nav-item pr-3">
-          <ThemeToggle />
-        </li>
-      </ul>
-    </nav>
+      <div className="ms-auto d-flex align-items-center gap-1 gap-sm-2">
+        <Link
+          to="/deposit-funds"
+          className="kx-balance-pill"
+          aria-label={`Wallet balance ${balance}. Open wallet`}
+        >
+          <i className="fas fa-wallet" aria-hidden="true"></i>
+          <span>{balance}</span>
+        </Link>
+        <NotificationBell />
+      </div>
+    </header>
   );
 };
 

@@ -2,8 +2,7 @@ import React from "react";
 import { BrowserRouter, Routes, Route, Navigate  } from "react-router-dom";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import { ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
-import "./App.css";
+import { useTheme } from "./context/ThemeContext";
 
 // Layout
 import MainLayout from "./layouts/MainLayout";
@@ -26,6 +25,8 @@ import MyAccount from "./pages/MyAccount/MyAccount";
 const API_KEY = import.meta.env.VITE_GOOGLE_API_KEY;
 
 function App() {
+  const { darkMode } = useTheme();
+
   return (
     <GoogleOAuthProvider clientId={API_KEY}>
       <BrowserRouter>
@@ -51,7 +52,12 @@ function App() {
           </Route>
         </Routes>
 
-        <ToastContainer position="top-right" autoClose={2000} />
+        <ToastContainer
+          position="top-right"
+          autoClose={2500}
+          theme={darkMode ? "dark" : "light"}
+          newestOnTop
+        />
       </BrowserRouter>
     </GoogleOAuthProvider>
   );

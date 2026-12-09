@@ -52,7 +52,7 @@ const MatchCard = ({ match, matchBets, onBetClick }) => {
                 <button
                   className={`btn btn-${
                     index === 0 ? "success mb-2" : "danger mb-2"
-                  } btn-block`}
+                  } w-100`}
                   onClick={() => onBetClick(match, team)}
                   disabled={!isBettingOpen}
                 >
