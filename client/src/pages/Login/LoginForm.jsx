@@ -2,55 +2,54 @@ import React, { useState } from "react";
 import { Form, Button, Alert, Spinner } from "react-bootstrap";
 import { GoogleLogin } from "@react-oauth/google";
 import { jwtDecode } from "jwt-decode";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { useTheme } from "../../context/ThemeContext";
 import { PasswordEnum } from "../../enums/enums";
+import PasswordInput from "../../components/common/PasswordInput";
 
 const LoginForm = () => {
   const [form, setForm] = useState({ email: "", password: "" });
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const { login, googleLogin } = useAuth();
+  const { darkMode } = useTheme();
   const navigate = useNavigate();
 
-  const handleChange = (e) =>
-    setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const finish = (result) => {
+    if (result.success) {
+      setMessage("");
+      navigate(result.redirectPath || result.data?.redirectPath || "/place-bet");
+    } else {
+      setMessage(result.message);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    const result = await login(form);
-    if (result.success) {
-      setMessage("");
-      navigate(result.data?.redirectPath || "/place-bet");
-    } else {
-      setMessage(result.message);
-    }
+    finish(await login(form));
     setLoading(false);
   };
 
   const handleGoogleSuccess = async ({ credential }) => {
-    if (!credential) return setMessage("No credential from Google");
+    if (!credential) return setMessage("Google didn't return an account. Please try again.");
 
     setLoading(true);
     try {
       const decoded = jwtDecode(credential);
-      const userPayload = {
-        name: decoded.name,
-        email: decoded.email,
-        picture: decoded.picture,
-        password: PasswordEnum.DEFAULT_PASS,
-      };
-
-      const result = await googleLogin(userPayload);
-      if (result.success) {
-        setMessage("");
-        navigate(result.data?.redirectPath || "/place-bet");
-      } else {
-        setMessage(result.message);
-      }
+      finish(
+        await googleLogin({
+          name: decoded.name,
+          email: decoded.email,
+          picture: decoded.picture,
+          password: PasswordEnum.DEFAULT_PASS,
+        })
+      );
     } catch {
-      setMessage("Google login failed");
+      setMessage("Google login failed. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -58,68 +57,60 @@ const LoginForm = () => {
 
   return (
     <>
-      <h3 className="text-center mb-4">Login</h3>
-      <Form onSubmit={handleSubmit}>
-        <Form.Group className="mb-2">
+      {message && (
+        <Alert variant="danger" className="d-flex gap-2 align-items-start" role="alert">
+          <i className="fas fa-circle-exclamation mt-1" aria-hidden="true"></i>
+          <span>{message}</span>
+        </Alert>
+      )}
+
+      <Form onSubmit={handleSubmit} noValidate={false}>
+        <Form.Group className="mb-3" controlId="login-email">
           <Form.Label>Email</Form.Label>
           <Form.Control
             name="email"
             type="email"
-            placeholder="Enter your email"
+            autoComplete="email"
+            inputMode="email"
+            placeholder="you@example.com"
             value={form.email}
             onChange={handleChange}
             required
           />
         </Form.Group>
-        <Form.Group className="mb-2">
-          <Form.Label>Password</Form.Label>
-          <Form.Control
+
+        <Form.Group className="mb-4">
+          <Form.Label htmlFor="login-password">Password</Form.Label>
+          <PasswordInput
+            id="login-password"
             name="password"
-            type="password"
-            placeholder="Enter your password"
+            autoComplete="current-password"
+            placeholder="Your password"
             value={form.password}
             onChange={handleChange}
             required
           />
         </Form.Group>
-        <div className="mt-3">
-          <Button
-            type="submit"
-            variant="primary"
-            className="w-100"
-            disabled={loading}
-          >
-            {loading ? <Spinner size="sm" animation="border" /> : "Login"}
-          </Button>
-        </div>
+
+        <Button type="submit" variant="primary" size="lg" className="w-100" disabled={loading}>
+          {loading ? <Spinner size="sm" animation="border" role="status" aria-label="Logging in" /> : "Log in"}
+        </Button>
       </Form>
 
-      <div className="text-center mt-3">
-        Don't have an account?{" "}
-        <Link to="/register" className="btn btn-link p-0">
-          Register
-        </Link>
+      <div className="kx-divider my-4">
+        <span>or</span>
       </div>
 
-      <hr />
-
-      <div className="d-flex justify-content-center mb-3">
-        {loading ? (
-          <Spinner animation="border" />
-        ) : (
-          <GoogleLogin
-            onSuccess={handleGoogleSuccess}
-            onError={() => setMessage("Google login failed")}
-            useOneTap
-          />
-        )}
+      <div className="d-flex justify-content-center">
+        <GoogleLogin
+          onSuccess={handleGoogleSuccess}
+          onError={() => setMessage("Google login failed. Please try again.")}
+          theme={darkMode ? "filled_black" : "outline"}
+          shape="pill"
+          width="300"
+          useOneTap
+        />
       </div>
-
-      {message && (
-        <Alert variant="danger" className="text-center mt-2">
-          {message}
-        </Alert>
-      )}
     </>
   );
 };

@@ -13,7 +13,7 @@ export const AuthProvider = ({ children }) => {
   const [authLoading, setAuthLoading] = useState(true);
 
   const storeUser = (userData, token) => {
-    const { password, ...safeData } = userData;
+    const { password: _password, ...safeData } = userData;
     setUser(safeData);
     localStorage.setItem("user", JSON.stringify(safeData));
     if (token) localStorage.setItem("token", token);
@@ -163,7 +163,7 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (payload) => {
     try {
-      const { data } = await api.post("/api/auth/register", payload);
+      await api.post("/api/auth/register", payload);
       return {
         success: true,
         message: "Registration successful. Please log in.",

@@ -1,227 +1,228 @@
 import React, { useEffect, useState } from "react";
-import { Form, Button, Spinner, Image } from "react-bootstrap";
+import { Form, Button, Spinner } from "react-bootstrap";
+import { useNavigate } from "react-router-dom";
 import { getPaymentAccounts } from "../../services/paymentAccountService";
 import { depositFunds } from "../../services/transactionService";
 import { TransactionTypeEnum } from "../../enums/enums";
-import { isValidAmountInput } from "../../utils/inputUtils";
-import { toast } from "react-toastify";
+import AmountField from "../../components/common/AmountField";
+import CopyButton from "../../components/common/CopyButton";
+import EmptyState from "../../components/common/EmptyState";
+import { SkeletonCard } from "../../components/common/Skeleton";
+import ReceiptPicker from "./ReceiptPicker";
+import { notify } from "../../utils/alerts";
+
+const MAX_RECEIPT_MB = 10;
+
+const providerIcon = (provider = "") =>
+  /bank/i.test(provider) ? "fas fa-building-columns" : "fas fa-mobile-screen";
 
 function DepositFundsPage() {
-  const [form, setForm] = useState({
-    amount: "",
-    reference: "",
-    proofImage: null,
-    selectedAccountId: "",
-  });
-  const [paymentAccounts, setPaymentAccounts] = useState([]);
-  const [selectedAccount, setSelectedAccount] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const [accounts, setAccounts] = useState([]);
+  const [loadingAccounts, setLoadingAccounts] = useState(true);
+  const [accountId, setAccountId] = useState("");
+  const [amount, setAmount] = useState("");
+  const [reference, setReference] = useState("");
+  const [receipt, setReceipt] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
-  // Load active payment accounts
   useEffect(() => {
-    const fetchAccounts = async () => {
+    (async () => {
       try {
         const res = await getPaymentAccounts();
-        const activeAccounts = res.data.filter(
-          (acc) => acc.status === "active"
-        );
-        setPaymentAccounts(activeAccounts);
+        const active = res.data.filter((a) => a.status === "active");
+        setAccounts(active);
+        if (active.length === 1) setAccountId(active[0]._id);
       } catch (err) {
         console.error("Failed to load accounts:", err);
-        // toast.error("Failed to load payment accounts.");
+      } finally {
+        setLoadingAccounts(false);
       }
-    };
-    fetchAccounts();
+    })();
   }, []);
 
-  // Update selectedAccount on selection change
-  useEffect(() => {
-    const selected = paymentAccounts.find(
-      (acc) => acc._id === form.selectedAccountId
-    );
-    setSelectedAccount(selected || null);
-  }, [form.selectedAccountId, paymentAccounts]);
+  const selected = accounts.find((a) => a._id === accountId);
 
-  // Unified input handler
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-  };
+  const clearError = (key) => errors[key] && setErrors((e) => ({ ...e, [key]: undefined }));
 
-  const handleImageChange = (e) => {
-    setForm((prev) => ({ ...prev, proofImage: e.target.files[0] }));
+  const validate = () => {
+    const found = {};
+    const value = parseFloat(amount);
+    if (!selected) found.account = "Choose where you sent the money.";
+    if (!value || value <= 0) found.amount = "Enter the amount you sent.";
+    if (receipt && receipt.size > MAX_RECEIPT_MB * 1024 * 1024)
+      found.receipt = `Image is too large. Use one under ${MAX_RECEIPT_MB} MB.`;
+    setErrors(found);
+    return Object.keys(found).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!validate()) return;
 
-    const numericAmount = parseFloat(form.amount);
-    if (!numericAmount || numericAmount <= 0 || !selectedAccount) {
-      toast.error("Please enter a valid amount and select a payment account.");
-      return;
-    }
+    const formData = new FormData();
+    formData.append("type", TransactionTypeEnum.DEPOSIT);
+    formData.append("amount", parseFloat(amount));
+    formData.append("reference", reference);
+    const paymentDetails = {
+      accountNumber: selected.accountNumber,
+      paymentType: selected.provider,
+      ...(selected.bankName ? { bankName: selected.bankName } : {}),
+    };
+    formData.append("paymentDetails", JSON.stringify(paymentDetails));
+    if (receipt) formData.append("proofImage", receipt);
 
     try {
-      setLoading(true);
-
-      const formData = new FormData();
-      formData.append("type", TransactionTypeEnum.DEPOSIT);
-      formData.append("amount", numericAmount);
-      formData.append("reference", form.reference);
-
-      const paymentDetails = {
-        accountNumber: selectedAccount.accountNumber,
-        paymentType: selectedAccount.provider,
-      };
-      if (selectedAccount.bankName) {
-        paymentDetails.bankName = selectedAccount.bankName;
-      }
-
-      formData.append("paymentDetails", JSON.stringify(paymentDetails));
-
-      if (form.proofImage) {
-        formData.append("proofImage", form.proofImage);
-      }
-
+      setSubmitting(true);
       await depositFunds(formData);
-      toast.success("Deposit submitted for review.");
-
-      // Reset form
-      setForm({
-        amount: "",
-        reference: "",
-        proofImage: null,
-        selectedAccountId: "",
-      });
+      notify.success("Deposit sent for review. We'll notify you once it's approved.");
+      navigate("/wallet");
     } catch (err) {
       console.error("Deposit error:", err);
-      toast.error("Failed to submit deposit.");
+      notify.error(err?.message || "Your deposit didn't go through. Please try again.");
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
-  return (
-    <section className="content">
-      <div className="container-fluid">
-        <div className="row justify-content-center">
-          <div className="col-md-6">
-            <div className="card shadow">
-              <div className="card-header bg-success text-white">
-                <h5 className="mb-0">Deposit Funds</h5>
-              </div>
-              <div className="card-body">
-                <Form onSubmit={handleSubmit} encType="multipart/form-data">
-                  <Form.Group className="mb-3">
-                    <Form.Label>Select Payment Account</Form.Label>
-                    <Form.Control
-                      as="select"
-                      name="selectedAccountId"
-                      value={form.selectedAccountId}
-                      onChange={handleChange}
-                      required
-                    >
-                      <option value="">-- Select Account --</option>
-                      {paymentAccounts.map((acc) => (
-                        <option key={acc._id} value={acc._id}>
-                          {acc.provider}
-                        </option>
-                      ))}
-                    </Form.Control>
-                  </Form.Group>
+  if (loadingAccounts) return <SkeletonCard lines={5} />;
 
-                  {selectedAccount && (
-                    <div className="mb-3 border rounded p-3 bg-light">
-                      {selectedAccount.bankName && (
-                        <>
-                          <strong>Bank Name:</strong> {selectedAccount.bankName}
-                          <br />
-                        </>
-                      )}
-                      <strong>Account Name:</strong>{" "}
-                      {selectedAccount.accountName}
-                      <br />
-                      <strong>Account Number:</strong>{" "}
-                      {selectedAccount.accountNumber}
-                      {selectedAccount.qrCode?.url && (
-                        <div className="mt-3 text-center">
-                          <Image
-                            src={selectedAccount.qrCode.url}
-                            alt="QR Code"
-                            fluid
-                            style={{
-                              maxWidth: "200px",
-                              border: "1px solid #ccc",
-                            }}
-                          />
-                          <div
-                            className="mt-1 text-muted"
-                            style={{ fontSize: "0.9rem" }}
-                          >
-                            Scan to pay via QR Code
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  <Form.Group className="mb-3">
-                    <Form.Label>Amount (₱)</Form.Label>
-                    <Form.Control
-                      type="number"
-                      name="amount"
-                      placeholder="Enter deposit amount"
-                      value={form.amount}
-                      onChange={(e) => {
-                        if (isValidAmountInput(e.target.value)) {
-                          handleChange(e);
-                        }
-                      }}
-                      min="1"
-                      max="999999.99"
-                      step="0.01"
-                      required
-                    />
-                  </Form.Group>
-
-                  <Form.Group className="mb-3">
-                    <Form.Label>Remarks / Reference</Form.Label>
-                    <Form.Control
-                      type="text"
-                      name="reference"
-                      placeholder="e.g., GCash ref number"
-                      value={form.reference}
-                      onChange={handleChange}
-                    />
-                  </Form.Group>
-
-                  <Form.Group className="mb-3">
-                    <Form.Label>Proof of Payment (image)</Form.Label>
-                    <Form.Control
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImageChange}
-                    />
-                  </Form.Group>
-
-                  <Button
-                    type="submit"
-                    variant="success"
-                    className="w-100"
-                    disabled={loading}
-                  >
-                    {loading ? <Spinner size="sm" /> : "Submit Deposit"}
-                  </Button>
-                </Form>
-              </div>
-              <div className="card-footer text-muted text-end">
-                Wallet top-up is subject to admin approval.
-              </div>
-            </div>
-          </div>
-        </div>
+  if (accounts.length === 0) {
+    return (
+      <div className="card">
+        <EmptyState
+          icon="fas fa-building-columns"
+          title="Deposits are paused"
+          message="There are no payment accounts available right now. Please check back later."
+        />
       </div>
-    </section>
+    );
+  }
+
+  return (
+    <Form onSubmit={handleSubmit} noValidate className="kx-form-card card">
+      <div className="card-body">
+        <ol className="kx-steps">
+          <li>
+            <h2 className="h6">Send money to one of these accounts</h2>
+            <div className="kx-account-options" role="radiogroup" aria-label="Payment account">
+              {accounts.map((acc) => (
+                <label
+                  key={acc._id}
+                  className={`kx-account-option ${accountId === acc._id ? "is-selected" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="account"
+                    className="visually-hidden"
+                    value={acc._id}
+                    checked={accountId === acc._id}
+                    onChange={() => {
+                      setAccountId(acc._id);
+                      clearError("account");
+                    }}
+                  />
+                  <i className={providerIcon(acc.provider)} aria-hidden="true"></i>
+                  <span className="fw-semibold">{acc.provider}</span>
+                  {accountId === acc._id && (
+                    <i className="fas fa-circle-check ms-auto text-primary" aria-hidden="true"></i>
+                  )}
+                </label>
+              ))}
+            </div>
+            {errors.account && <div className="invalid-feedback d-block">{errors.account}</div>}
+
+            {selected && (
+              <div className="kx-account-details">
+                {selected.bankName && (
+                  <div className="kx-detail-row">
+                    <span className="text-muted">Bank</span>
+                    <span className="fw-semibold">{selected.bankName}</span>
+                  </div>
+                )}
+                <div className="kx-detail-row">
+                  <span className="text-muted">Account name</span>
+                  <span className="fw-semibold">{selected.accountName}</span>
+                </div>
+                <div className="kx-detail-row">
+                  <span className="text-muted">Account number</span>
+                  <span className="d-flex align-items-center gap-2">
+                    <span className="fw-bold">{selected.accountNumber}</span>
+                    <CopyButton value={selected.accountNumber} label="Copy account number" />
+                  </span>
+                </div>
+                {selected.qrCode?.url && (
+                  <div className="text-center mt-3">
+                    <img
+                      src={selected.qrCode.url}
+                      alt={`QR code for ${selected.provider} ${selected.accountName}`}
+                      className="kx-qr"
+                      onError={(e) => {
+                        // Hide the QR block if the image can't be loaded
+                        e.currentTarget.parentElement.hidden = true;
+                      }}
+                    />
+                    <div className="small text-muted mt-1">Scan with your {selected.provider} app</div>
+                  </div>
+                )}
+              </div>
+            )}
+          </li>
+
+          <li>
+            <h2 className="h6">Tell us what you sent</h2>
+            <AmountField
+              id="deposit-amount"
+              label="Amount sent"
+              value={amount}
+              onChange={(v) => {
+                setAmount(v);
+                clearError("amount");
+              }}
+              quickAmounts={[100, 500, 1000, 5000]}
+              error={errors.amount}
+            />
+            <Form.Group className="mb-3" controlId="deposit-reference">
+              <Form.Label>
+                Reference number <span className="text-muted fw-normal">(optional)</span>
+              </Form.Label>
+              <Form.Control
+                type="text"
+                inputMode="text"
+                autoComplete="off"
+                placeholder="e.g. GCash ref no."
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+              />
+            </Form.Group>
+          </li>
+
+          <li>
+            <h2 className="h6">Attach your receipt</h2>
+            <ReceiptPicker
+              file={receipt}
+              onChange={(f) => {
+                setReceipt(f);
+                clearError("receipt");
+              }}
+              error={errors.receipt}
+            />
+          </li>
+        </ol>
+
+        <Button type="submit" variant="primary" size="lg" className="w-100" disabled={submitting}>
+          {submitting ? (
+            <Spinner size="sm" animation="border" role="status" aria-label="Submitting deposit" />
+          ) : (
+            "Submit deposit"
+          )}
+        </Button>
+        <p className="small text-muted text-center mt-2 mb-0">
+          Your balance updates once an admin approves the deposit.
+        </p>
+      </div>
+    </Form>
   );
 }
 

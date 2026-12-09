@@ -379,17 +379,54 @@
   }
 }
 
-// Auth screens (login/register) until their step-2 redesign
+// Auth screens (login/register)
 .kx-auth {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  padding: calc(1.5rem + env(safe-area-inset-top)) 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(60rem 30rem at 50% -10%, rgba(var(--bs-primary-rgb), 0.18), transparent 70%),
+    var(--bs-body-bg);
 
   .kx-auth-card {
     width: 100%;
     max-width: 420px;
+  }
+
+  .kx-auth-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    font-size: 1.1rem;
+
+    img {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      box-shadow: var(--kx-shadow);
+    }
+  }
+}
+
+.kx-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--kx-muted);
+  font-size: 0.85rem;
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--kx-border);
   }
 }

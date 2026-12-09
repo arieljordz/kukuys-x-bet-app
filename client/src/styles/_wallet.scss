@@ -1,0 +1,395 @@
+// ---------- Wallet hub ----------
+.kx-wallet {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.kx-balance-card {
+  padding: 1.25rem 1.25rem 1.4rem;
+  margin-bottom: 1rem;
+  border-radius: var(--bs-border-radius-xl);
+  color: #fff;
+  background:
+    radial-gradient(28rem 12rem at 100% 0%, rgba(255, 255, 255, 0.16), transparent 60%),
+    linear-gradient(135deg, #b71c1c, var(--bs-primary) 55%, #8e1616);
+  box-shadow: var(--kx-shadow);
+
+  .kx-balance-label {
+    font-size: 0.85rem;
+    opacity: 0.9;
+  }
+
+  .kx-balance-amount {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+
+    @include media-breakpoint-up(md) {
+      font-size: 2.4rem;
+    }
+  }
+}
+
+.kx-segmented {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 1rem;
+  border-radius: 999px;
+  background: var(--kx-surface-2);
+  border: 1px solid var(--kx-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  .kx-segment {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 0.4rem;
+    min-width: 0;
+    border-radius: 999px;
+    color: var(--kx-muted);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--bs-body-color);
+    }
+
+    &.active {
+      background: var(--kx-surface-raised);
+      color: var(--bs-body-color);
+      box-shadow: var(--kx-shadow);
+    }
+
+    @media (pointer: coarse) {
+      min-height: var(--kx-tap);
+    }
+  }
+}
+
+.kx-wallet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.kx-txn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.kx-txn {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--kx-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  .badge {
+    font-size: 0.68rem;
+  }
+}
+
+.kx-txn-icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+
+  &.is-in {
+    background: rgba(var(--bs-success-rgb), 0.15);
+    color: var(--bs-success);
+  }
+
+  &.is-out {
+    background: rgba(var(--bs-primary-rgb), 0.15);
+    color: var(--bs-primary);
+  }
+
+  [data-bs-theme="dark"] &.is-in {
+    color: #51cf66;
+  }
+
+  [data-bs-theme="dark"] &.is-out {
+    color: #ff6b6b;
+  }
+}
+
+// ---------- Forms (deposit / withdraw) ----------
+.kx-form-card .card-body {
+  padding: 1.25rem;
+
+  @include media-breakpoint-up(md) {
+    padding: 1.75rem;
+  }
+}
+
+.kx-steps {
+  list-style: none;
+  counter-reset: kx-step;
+  padding: 0;
+  margin: 0 0 1rem;
+
+  > li {
+    counter-increment: kx-step;
+    position: relative;
+    padding-left: 2.5rem;
+    padding-bottom: 0.75rem;
+
+    &::before {
+      content: counter(kx-step);
+      position: absolute;
+      left: 0;
+      top: -0.1rem;
+      width: 1.75rem;
+      height: 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--bs-primary);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    > h2 {
+      margin-bottom: 0.85rem;
+    }
+  }
+
+  @include media-breakpoint-down(sm) {
+    > li {
+      padding-left: 0;
+
+      &::before {
+        position: static;
+        display: inline-flex;
+        margin-bottom: 0.5rem;
+      }
+    }
+  }
+}
+
+.kx-account-options {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+
+  &.kx-account-options-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    .kx-account-option {
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      gap: 0.3rem;
+      font-size: 0.85rem;
+    }
+  }
+}
+
+.kx-account-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 56px;
+  padding: 0.6rem 0.85rem;
+  border: 2px solid var(--kx-border);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--kx-surface);
+  cursor: pointer;
+
+  > i:first-of-type {
+    color: var(--kx-muted);
+  }
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--bs-primary) 50%, var(--kx-border));
+  }
+
+  &.is-selected {
+    border-color: var(--bs-primary);
+    background: rgba(var(--bs-primary-rgb), 0.08);
+
+    > i:first-of-type {
+      color: var(--bs-primary);
+    }
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+  }
+}
+
+.kx-account-details {
+  margin-top: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--kx-surface-2);
+}
+
+.kx-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.3rem 0;
+}
+
+.kx-qr {
+  width: 200px;
+  max-width: 100%;
+  border-radius: var(--bs-border-radius);
+  background: #fff;
+  padding: 0.5rem;
+}
+
+.kx-receipt-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.kx-receipt-preview {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 0.6rem;
+  border: 1px solid var(--kx-border);
+  border-radius: var(--bs-border-radius-lg);
+
+  img {
+    width: 110px;
+    height: 140px;
+    object-fit: cover;
+    border-radius: var(--bs-border-radius);
+  }
+}
+
+// ---------- Stat tiles ----------
+.kx-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.kx-stat {
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--kx-surface);
+  border: 1px solid var(--kx-border);
+
+  .kx-stat-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--kx-muted);
+  }
+
+  .kx-stat-value {
+    font-size: 1.15rem;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+
+    @include media-breakpoint-up(md) {
+      font-size: 1.4rem;
+    }
+  }
+}
+
+// ---------- Account ----------
+.kx-account,
+.kx-docs {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+.kx-docs {
+  max-width: 760px;
+}
+
+.kx-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.kx-avatar {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  object-fit: cover;
+  background: rgba(var(--bs-primary-rgb), 0.15);
+  color: var(--bs-primary);
+  font-weight: 800;
+  font-size: 1.2rem;
+}
+
+.kx-profile-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.6rem 1rem;
+  margin: 1.25rem 0 0;
+
+  dt {
+    font-weight: 500;
+    color: var(--kx-muted);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// ---------- Docs ----------
+.kx-docs-steps {
+  --bs-accordion-bg: var(--kx-surface);
+  --bs-accordion-border-color: var(--kx-border);
+  --bs-accordion-active-bg: rgba(var(--bs-primary-rgb), 0.08);
+  --bs-accordion-active-color: var(--bs-body-color);
+
+  .accordion-button {
+    gap: 0.75rem;
+    font-weight: 600;
+    min-height: var(--kx-tap);
+  }
+}
+
+.kx-doc-step {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--bs-primary);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+}

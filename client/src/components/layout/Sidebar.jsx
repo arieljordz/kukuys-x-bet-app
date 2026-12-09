@@ -4,7 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useTheme } from "../../context/ThemeContext";
 import { RoleEnum } from "../../enums/enums";
 import Brand from "./Brand";
-import { playerNav, walletNav, adminNav, accountNav } from "./navConfig";
+import { playerNav, adminNav, accountNav } from "./navConfig";
 import useSignOut from "../../hooks/useSignOut";
 
 const NavItem = ({ path, label, icon }) => (
@@ -37,7 +37,6 @@ const Sidebar = () => {
 
       <nav>
         <Section title="Play" items={playerNav} />
-        <Section title="Wallet" items={walletNav} />
         {isAdmin && <Section title="Admin" items={adminNav} />}
         <Section title="Account" items={accountNav} />
       </nav>

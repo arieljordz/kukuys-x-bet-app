@@ -1,32 +1,6 @@
 // Styles still used by screens that are redesigned in steps 2 and 3.
 // Remove pieces as those screens move to the new components.
 
-.ticker-wrapper {
-  overflow: hidden;
-  white-space: nowrap;
-  padding: 0.5rem;
-  position: relative;
-}
-
-.ticker {
-  display: inline-block;
-  animation: ticker-scroll 15s linear infinite;
-}
-
-.ticker-content {
-  display: inline-block;
-  font-weight: 500;
-  padding-right: 100%;
-}
-
-@keyframes ticker-scroll {
-  0% {
-    transform: translateX(100%);
-  }
-  100% {
-    transform: translateX(-100%);
-  }
-}
 
 .cursor-pointer {
   cursor: pointer !important;

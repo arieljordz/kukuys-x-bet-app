@@ -30,7 +30,7 @@ const Header = ({ sidebarCollapsed, onToggleSidebar }) => {
 
       <div className="ms-auto d-flex align-items-center gap-1 gap-sm-2">
         <Link
-          to="/deposit-funds"
+          to="/wallet"
           className="kx-balance-pill"
           aria-label={`Wallet balance ${balance}. Open wallet`}
         >

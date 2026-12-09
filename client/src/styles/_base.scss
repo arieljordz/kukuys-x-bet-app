@@ -103,6 +103,44 @@ body {
   border-radius: var(--bs-border-radius);
 }
 
+// Field errors always carry an icon, so they never rely on red alone
+.invalid-feedback::before {
+  content: "\f06a"; // circle-exclamation
+  font-family: "Font Awesome 7 Free";
+  font-weight: 900;
+  margin-right: 0.35rem;
+}
+
 .min-w-0 {
   min-width: 0;
+}
+
+// Outline-secondary buttons: keep labels readable on dark surfaces
+[data-bs-theme="dark"] .btn-outline-secondary {
+  --bs-btn-color: var(--bs-body-color);
+  --bs-btn-border-color: #4a4a55;
+  --bs-btn-hover-bg: var(--kx-surface-2);
+  --bs-btn-hover-border-color: #6b6b76;
+  --bs-btn-hover-color: var(--bs-body-color);
+  --bs-btn-active-bg: var(--kx-surface-2);
+  --bs-btn-active-color: var(--bs-body-color);
+  --bs-btn-disabled-color: var(--kx-muted);
+  --bs-btn-disabled-border-color: var(--kx-border);
+}
+
+// Brand-dark reds are too dim as text on dark surfaces
+[data-bs-theme="dark"] {
+  .text-danger {
+    color: #ff6b6b !important;
+  }
+
+  .btn-outline-danger {
+    --bs-btn-color: #ff6b6b;
+    --bs-btn-border-color: #c92a2a;
+  }
+
+  .btn-link {
+    --bs-btn-color: #ff6b6b;
+    --bs-btn-hover-color: #ff8787;
+  }
 }

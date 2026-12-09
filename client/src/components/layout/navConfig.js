@@ -4,12 +4,7 @@
 export const playerNav = [
   { path: "/place-bet", label: "Place Bet", icon: "fas fa-gamepad" },
   { path: "/bet-history", label: "Bet History", icon: "fas fa-clock-rotate-left" },
-];
-
-export const walletNav = [
-  { path: "/deposit-funds", label: "Deposit", icon: "fas fa-circle-arrow-down" },
-  { path: "/withdraw-funds", label: "Withdraw", icon: "fas fa-circle-arrow-up" },
-  { path: "/transactions", label: "Transactions", icon: "fas fa-receipt" },
+  { path: "/wallet", label: "Wallet", icon: "fas fa-wallet" },
 ];
 
 export const adminNav = [
@@ -28,16 +23,11 @@ export const accountNav = [
 export const tabNav = [
   { path: "/place-bet", label: "Bet", icon: "fas fa-gamepad", match: ["/place-bet"] },
   { path: "/bet-history", label: "History", icon: "fas fa-clock-rotate-left", match: ["/bet-history"] },
-  {
-    path: "/deposit-funds",
-    label: "Wallet",
-    icon: "fas fa-wallet",
-    match: walletNav.map((i) => i.path),
-  },
+  { path: "/wallet", label: "Wallet", icon: "fas fa-wallet", match: ["/wallet"] },
   { path: "/my-account", label: "Account", icon: "fas fa-user", match: ["/my-account", "/documentation"] },
 ];
 
-const allItems = [...playerNav, ...walletNav, ...adminNav, ...accountNav];
+const allItems = [...playerNav, ...adminNav, ...accountNav];
 
 export const getPageTitle = (pathname) =>
   allItems.find((i) => pathname.startsWith(i.path))?.label ?? "";

@@ -1,0 +1,273 @@
+// ---------- Place Bet ----------
+.kx-match-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+
+  @include media-breakpoint-up(md) {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  @include media-breakpoint-up(xl) {
+    max-width: none;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 600px));
+    justify-content: center;
+  }
+}
+
+.kx-match {
+  overflow: hidden;
+
+  .card-body {
+    padding: 1rem 1rem 1.1rem;
+
+    @include media-breakpoint-up(md) {
+      padding: 1.25rem 1.5rem 1.4rem;
+    }
+  }
+}
+
+.kx-state-badge {
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+
+  .fa-circle {
+    font-size: 0.5rem;
+    vertical-align: 0.15em;
+  }
+}
+
+.kx-match-title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0.35rem;
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-align: center;
+
+  > span:first-child {
+    text-align: right;
+  }
+
+  > span:last-child {
+    text-align: left;
+  }
+
+  > span {
+    overflow-wrap: anywhere;
+  }
+
+  @include media-breakpoint-up(md) {
+    font-size: 1.45rem;
+  }
+}
+
+.kx-vs {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--kx-muted);
+  padding: 0.2rem 0.45rem;
+  border-radius: 999px;
+  background: var(--kx-surface-2);
+}
+
+.kx-odds-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.kx-odds-btn {
+  --kx-team: var(--kx-team-a);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 92px;
+  padding: 0.7rem 0.5rem;
+  border: 2px solid color-mix(in srgb, var(--kx-team) 55%, transparent);
+  border-radius: var(--bs-border-radius-lg);
+  background: color-mix(in srgb, var(--kx-team) 10%, var(--kx-surface));
+  color: var(--bs-body-color);
+  transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+
+  &.kx-odds-b {
+    --kx-team: var(--kx-team-b);
+  }
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--kx-team) 20%, var(--kx-surface));
+    border-color: var(--kx-team);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .kx-odds-team {
+    font-size: 0.8rem;
+    font-weight: 600;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kx-odds-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--kx-team);
+  }
+
+  .kx-odds-pool {
+    font-size: 0.72rem;
+    color: var(--kx-muted);
+  }
+}
+
+.kx-lineups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 0.25rem 1rem 1rem;
+
+  @include media-breakpoint-up(md) {
+    padding-inline: 1.5rem;
+  }
+}
+
+.kx-team-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--kx-team-a);
+
+  &.kx-team-dot-b {
+    background: var(--kx-team-b);
+  }
+}
+
+// Status banner (replaces the scrolling ticker)
+.kx-banner {
+  display: flex;
+  gap: 0.85rem;
+  align-items: center;
+  padding: 0.8rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: var(--bs-border-radius-lg);
+  border: 1px solid var(--kx-border);
+  background: var(--kx-surface);
+
+  > i {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+  }
+
+  &.is-open > i {
+    background: rgba(var(--bs-success-rgb), 0.15);
+    color: var(--bs-success);
+  }
+
+  &.is-closed > i {
+    background: var(--kx-surface-2);
+    color: var(--kx-muted);
+  }
+
+  @include media-breakpoint-up(md) {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+
+  [data-bs-theme="dark"] &.is-open > i {
+    color: #51cf66;
+  }
+}
+
+// ---------- Amount chips ----------
+.kx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.kx-chip {
+  min-height: 36px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--kx-border);
+  background: var(--kx-surface-2);
+  color: var(--bs-body-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  &:hover:not(:disabled) {
+    border-color: var(--bs-primary);
+  }
+
+  &.active {
+    background: var(--bs-primary);
+    border-color: var(--bs-primary);
+    color: #fff;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+  }
+
+  @media (pointer: coarse) {
+    min-height: var(--kx-tap);
+    flex: 1 0 auto;
+  }
+}
+
+// ---------- Bet payout box ----------
+.kx-payout {
+  padding: 0.85rem 1rem;
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--kx-surface-2);
+  border: 1px solid transparent;
+  transition: border-color 0.3s ease, background-color 0.3s ease;
+
+  .kx-payout-value {
+    font-size: 1.25rem;
+    color: var(--bs-success);
+  }
+
+  [data-bs-theme="dark"] & .kx-payout-value {
+    color: #51cf66;
+  }
+
+  &.is-flash {
+    border-color: var(--bs-warning);
+    background: rgba(var(--bs-warning-rgb), 0.12);
+    animation: kx-flash 0.6s ease 2;
+  }
+
+  .kx-odds-updated {
+    color: var(--bs-body-color);
+    font-weight: 600;
+  }
+}
+
+@keyframes kx-flash {
+  50% {
+    background: rgba(var(--bs-warning-rgb), 0.3);
+  }
+}

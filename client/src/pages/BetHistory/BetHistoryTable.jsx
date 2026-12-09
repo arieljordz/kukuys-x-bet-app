@@ -1,147 +1,78 @@
 import React from "react";
-import { formatCurrency } from "../../utils/formatUtils";
+import ResponsiveTable from "../../components/common/ResponsiveTable";
+import { formatCurrency, formatDateTime } from "../../utils/formatUtils";
+import { BetStatusEnum } from "../../enums/enums";
+import { getBetOdds, getBetPayout } from "../../utils/betUtils";
 
-const BetHistoryTable = ({ bets = [] }) => {
-  console.log("bets:", bets);
+const statusInfo = {
+  [BetStatusEnum.WON]: { label: "Won", variant: "success", icon: "fas fa-trophy" },
+  [BetStatusEnum.LOST]: { label: "Lost", variant: "danger", icon: "fas fa-xmark" },
+  [BetStatusEnum.PENDING]: { label: "Pending", variant: "warning", icon: "fas fa-hourglass-half" },
+  [BetStatusEnum.REFUNDED]: { label: "Refunded", variant: "info", icon: "fas fa-rotate-left" },
+};
 
-  const formatDateTime = (dateTime) => {
-    if (!dateTime) return "N/A";
-    const date = new Date(dateTime);
-    return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    })}`;
+export const BetStatusBadge = ({ status }) => {
+  const s = statusInfo[status?.toLowerCase()] || {
+    label: status || "Unknown",
+    variant: "secondary",
+    icon: "fas fa-circle-question",
   };
-
-  const renderStatusBadge = (status) => {
-    const colorMap = {
-      won: "success",
-      lost: "danger",
-      pending: "warning",
-      refunded: "info",
-    };
-
-    const color = colorMap[status?.toLowerCase()] || "secondary";
-
-    return (
-      <span className={`badge rounded-pill text-bg-${color}`}>
-        {status?.toUpperCase() || "UNKNOWN"}
-      </span>
-    );
-  };
-
-  const getCurrentOdds = (bet) => {
-    const match = bet?.match;
-    const teamSelected = bet?.teamSelected;
-
-    if (!match || !teamSelected) return null;
-
-    const { teamA, teamB, teamAOdds, teamBOdds } = match;
-
-    console.log("match:", match);
-    console.log("teamSelected:", teamSelected);
-    console.log("teamA:", teamA);
-    console.log("teamB:", teamB);
-    console.log("teamAOdds:", teamAOdds);
-    console.log("teamBOdds:", teamBOdds);
-    if (teamSelected === teamA) return teamAOdds ?? null;
-    if (teamSelected === teamB) return teamBOdds ?? null;
-
-    return null;
-  };
-
-  const computeWinnings = (bet) => {
-    const match = bet?.match;
-    const teamSelected = bet?.teamSelected;
-    const amount = bet?.amount;
-    const status = bet?.status;
-
-    if (!match || !teamSelected || !amount) return 0;
-
-    const odds = getCurrentOdds(bet);
-    if (!odds) return 0;
-
-    if (status === "refunded") return amount;
-
-    return amount * odds;
-  };
-
-  const getWinnerTeamName = (bet) => {
-    const match = bet?.match;
-    if (!match || !match.result) return "UNKNOWN";
-    return match[match.result] || "UNKNOWN";
-  };
-
-  const renderRows = () => {
-    if (bets.length === 0) {
-      return (
-        <tr>
-          <td colSpan="9" className="text-center text-muted py-3">
-            No bets found.
-          </td>
-        </tr>
-      );
-    }
-
-    return bets.map((bet, index) => {
-      const odds = getCurrentOdds(bet);
-
-      return (
-        <tr key={bet._id}>
-          <td className="text-center align-middle">{index + 1}</td>
-          <td className="text-center align-middle">
-            {bet.match ? `${bet.match.teamA} vs ${bet.match.teamB}` : "N/A"}
-          </td>
-          <td className="text-center align-middle">{bet.teamSelected}</td>
-          <td className="text-center align-middle">
-            {formatCurrency(bet.amount)}
-          </td>
-          <td className="text-center align-middle">
-            {odds ? odds.toFixed(2) : "N/A"}
-          </td>
-          <td className="text-center align-middle">{getWinnerTeamName(bet)}</td>
-          <td className="text-center align-middle">
-            {renderStatusBadge(bet.status)}
-          </td>
-          <td className="text-center align-middle">
-            {formatCurrency(computeWinnings(bet))}
-          </td>
-          <td className="text-center align-middle">
-            {formatDateTime(bet.createdAt)}
-          </td>
-        </tr>
-      );
-    });
-  };
-
   return (
-    <div className="card">
-      <div className="card-header">
-        <h3 className="card-title mb-0">Bet History</h3>
-      </div>
-
-      <div className="card-body table-responsive p-0">
-        <table className="table table-bordered table-hover mb-0">
-          <thead className="thead-light">
-            <tr>
-              <th className="text-center" style={{ width: "40px" }}>
-                #
-              </th>
-              <th className="text-center">Match</th>
-              <th className="text-center">Wagered Team</th>
-              <th className="text-center">Bet</th>
-              <th className="text-center">Odds</th>
-              <th className="text-center">Match Winner</th>
-              <th className="text-center">Status</th>
-              <th className="text-center">Possible Payout</th>
-              <th className="text-center">Placed At</th>
-            </tr>
-          </thead>
-          <tbody>{renderRows()}</tbody>
-        </table>
-      </div>
-    </div>
+    <span className={`badge rounded-pill text-bg-${s.variant}`}>
+      <i className={`${s.icon} me-1`} aria-hidden="true"></i>
+      {s.label}
+    </span>
   );
 };
+
+const getWinner = (bet) => {
+  const m = bet?.match;
+  if (!m?.result) return "—";
+  if (m.result === "draw") return "Draw";
+  return m[m.result] || "—";
+};
+
+const payoutLabel = (bet) => {
+  const s = bet.status?.toLowerCase();
+  if (s === BetStatusEnum.LOST) return "—";
+  return formatCurrency(getBetPayout(bet));
+};
+
+const columns = [
+  {
+    key: "match",
+    label: "Match",
+    title: true,
+    render: (b) => (b.match ? `${b.match.teamA} vs ${b.match.teamB}` : "Match removed"),
+  },
+  { key: "status", label: "Status", aside: true, render: (b) => <BetStatusBadge status={b.status} /> },
+  { key: "teamSelected", label: "Your pick", card: true, className: "fw-semibold" },
+  { key: "amount", label: "Stake", card: true, render: (b) => formatCurrency(b.amount) },
+  {
+    key: "payout",
+    label: "Payout",
+    card: true,
+    render: (b) =>
+      b.status?.toLowerCase() === BetStatusEnum.PENDING ? (
+        <span title="Estimated at current odds">≈ {payoutLabel(b)}</span>
+      ) : (
+        payoutLabel(b)
+      ),
+  },
+  {
+    key: "odds",
+    label: "Odds",
+    render: (b) => {
+      const o = getBetOdds(b);
+      return o ? o.toFixed(2) : "—";
+    },
+  },
+  { key: "winner", label: "Winner", render: getWinner },
+  { key: "createdAt", label: "Placed", render: (b) => formatDateTime(b.createdAt) },
+];
+
+const BetHistoryTable = ({ bets = [], loading, empty }) => (
+  <ResponsiveTable columns={columns} rows={bets} loading={loading} empty={empty} />
+);
 
 export default BetHistoryTable;

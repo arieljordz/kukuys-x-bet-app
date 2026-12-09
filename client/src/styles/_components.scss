@@ -222,16 +222,6 @@
     }
   }
 
-  .kx-rcard-toggle {
-    width: 100%;
-    min-height: var(--kx-tap);
-    border: 0;
-    border-top: 1px solid var(--kx-border);
-    background: transparent;
-    color: var(--kx-muted);
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
 
   .kx-rcard-actions {
     display: flex;
@@ -378,5 +368,25 @@
 
   .btn {
     min-width: 120px;
+  }
+}
+
+// Full-width "show more" toggle at the bottom of a card
+.kx-rcard-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--kx-tap);
+  border: 0;
+  border-top: 1px solid var(--kx-border);
+  background: transparent;
+  color: var(--kx-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  &:hover {
+    background: var(--kx-surface-2);
+    color: var(--bs-body-color);
   }
 }

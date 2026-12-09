@@ -1,187 +1,149 @@
 import React from "react";
-import { Container, Row, Col, Accordion, Card } from "react-bootstrap";
+import { Link } from "react-router-dom";
+import { Accordion } from "react-bootstrap";
+import PageHeader from "../../components/common/PageHeader";
 
-const Documentation = () => {
-  return (
-    <Container className="my-5">
-      <h2 className="text-center mb-4">
-        📝 Online Betting Site – How It Works
-      </h2>
-      <p className="text-center text-muted">
-        Welcome to <strong>Kukuys X Bet</strong> – your trusted online betting
-        platform. This guide will walk you through every step, so you can
-        confidently enjoy the platform and place your bets.
-      </p>
-
-      <Accordion defaultActiveKey="0" className="mt-4">
-        {/* Step 1 */}
-        <Accordion.Item eventKey="0">
-          <Accordion.Header>🔹 Step 1: Register / Login</Accordion.Header>
-          <Accordion.Body>
-            <p>
-              <strong>Option A: Manual Registration (Recommended)</strong>
-            </p>
-            <ul>
-              <li>
-                Click <em>Register manually</em>.
-              </li>
-              <li>Enter your name, email, and password.</li>
-              <li>Log in after registering.</li>
-            </ul>
-            <p>
-              <strong>Option B: Google Login (Alternative)</strong>
-            </p>
-            <ul>
-              <li>
-                Click <em>Login with Google</em>.
-              </li>
-              <li>First-time login will auto-register you.</li>
-            </ul>
-          </Accordion.Body>
-        </Accordion.Item>
-
-        {/* Step 2 */}
-        <Accordion.Item eventKey="1">
-          <Accordion.Header>🔹 Step 2: Add Funds (Cash In)</Accordion.Header>
-          <Accordion.Body>
-            <ul>
-              <li>
-                Go to <strong>Deposit Funds</strong> page.
-              </li>
-              <li>
-                Enter your amount, select payment method, and upload proof of
-                payment.
-              </li>
-              <li>
-                Wait for admin to verify. Once approved:
-                <ul>
-                  <li>You’ll receive a notification.</li>
-                  <li>Your wallet balance is updated.</li>
-                </ul>
-              </li>
-            </ul>
-          </Accordion.Body>
-        </Accordion.Item>
-
-        {/* Step 3 */}
-        <Accordion.Item eventKey="2">
-          <Accordion.Header>🔹 Step 3: View Available Matches (Admin Side)</Accordion.Header>
-          <Accordion.Body>
-            <ul>
-              <li>
-                Navigate to the <strong>Matches</strong> page.
-              </li>
-              <li>
-                Each match shows a status:
-                <ul>
-                  <li>🟢 Upcoming: Open for betting</li>
-                  <li>🟡 Ongoing: Already started, betting disabled</li>
-                  <li>🔴 Completed: Already finished, no longer visible</li>
-                </ul>
-              </li>
-            </ul>
-          </Accordion.Body>
-        </Accordion.Item>
-
-        {/* Step 4 */}
-        <Accordion.Item eventKey="3">
-          <Accordion.Header>🔹 Step 4: Place a Bet</Accordion.Header>
-          <Accordion.Body>
-            <ul>
-              <li>
-                Select an <strong>upcoming match</strong>.
-              </li>
-              <li>Choose your team: Team A or Team B.</li>
-              <li>Enter your bet amount.</li>
-              <li>See your odds and potential winnings.</li>
-              <li>
-                Confirm your bet. Your wallet will be deducted automatically.
-              </li>
-            </ul>
-          </Accordion.Body>
-        </Accordion.Item>
-
-        {/* Step 5 */}
-        <Accordion.Item eventKey="4">
-          <Accordion.Header>🔹 Step 5: Track Your Bets</Accordion.Header>
-          <Accordion.Body>
-            <ul>
-              <li>
-                Go to <strong>Bet History</strong>.
-              </li>
-              <li>View placed bets, results, and winnings.</li>
-              <li>Winnings are automatically credited after match ends.</li>
-            </ul>
-          </Accordion.Body>
-        </Accordion.Item>
-
-        {/* Step 6 */}
-        <Accordion.Item eventKey="5">
-          <Accordion.Header>
-            🔹 Step 6: Withdraw Funds (Cash Out)
-          </Accordion.Header>
-          <Accordion.Body>
-            <ul>
-              <li>
-                Visit <strong>Withdraw Funds</strong> page.
-              </li>
-              <li>Enter amount and payment details.</li>
-              <li>Wait for admin approval.</li>
-              <li>Payout is sent once approved.</li>
-            </ul>
-          </Accordion.Body>
-        </Accordion.Item>
-
-        {/* Step 7 */}
-        <Accordion.Item eventKey="6">
-          <Accordion.Header>🔹 Step 7: View All Transactions</Accordion.Header>
-          <Accordion.Body>
-            <ul>
-              <li>
-                Go to the <strong>Transactions</strong> page.
-              </li>
-              <li>
-                See:
-                <ul>
-                  <li>✅ Deposit requests and statuses</li>
-                  <li>✅ Withdrawal history</li>
-                  <li>✅ Timestamps and references</li>
-                  <li>✅ Verified by which admin</li>
-                </ul>
-              </li>
-            </ul>
-          </Accordion.Body>
-        </Accordion.Item>
-      </Accordion>
-
-      <Card className="mt-5">
-        <Card.Body>
-          <h5>🧠 Tips & Reminders</h5>
+const steps = [
+  {
+    icon: "fas fa-user-plus",
+    title: "Create an account or log in",
+    body: (
+      <ul>
+        <li>
+          <strong>Email sign-up (recommended):</strong> tap <em>Create one</em> on the login screen and enter
+          your name, username, email and a password.
+        </li>
+        <li>
+          <strong>Google:</strong> tap the Google button. Your first Google login creates the account for you.
+        </li>
+      </ul>
+    ),
+  },
+  {
+    icon: "fas fa-arrow-down",
+    title: "Add funds to your wallet",
+    body: (
+      <ul>
+        <li>
+          Open <Link to="/wallet/deposit">Wallet → Deposit</Link>.
+        </li>
+        <li>Pick an account, send the money with your GCash, PayMaya or bank app, then tap <em>Copy</em> to grab the number.</li>
+        <li>Enter the amount you sent and attach a photo or screenshot of your receipt.</li>
+        <li>An admin checks it. Once approved you get a notification and your balance goes up.</li>
+      </ul>
+    ),
+  },
+  {
+    icon: "fas fa-calendar-check",
+    title: "Find an open match",
+    body: (
+      <ul>
+        <li>
+          Go to <Link to="/place-bet">Place Bet</Link>. Each match shows its status:
           <ul>
             <li>
-              You can only bet on <strong>upcoming matches</strong>.
+              <strong>Open</strong> — taking bets, with a countdown to the start.
             </li>
-            <li>Multiple bets allowed if you have enough balance.</li>
             <li>
-              <strong>Betting is locked</strong> once the match starts.
+              <strong>Live</strong> — already started, betting is closed.
             </li>
-            <li>Winnings are credited automatically.</li>
-            <li>Admins may reject invalid deposits/withdrawals.</li>
+            <li>
+              <strong>Finished / Cancelled</strong> — no more bets.
+            </li>
           </ul>
-          <p>
-            📞 Need help? Message us on Facebook 👉{" "}
-            <a
-              href="https://www.facebook.com/arieljordz/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Kuys Jordz
-            </a>
-          </p>
-        </Card.Body>
-      </Card>
-    </Container>
-  );
-};
+        </li>
+        <li>Tap <em>Show lineup</em> to see each team's players.</li>
+      </ul>
+    ),
+  },
+  {
+    icon: "fas fa-hand-pointer",
+    title: "Place a bet",
+    body: (
+      <ul>
+        <li>Tap the odds button of the team you want to back.</li>
+        <li>Enter an amount or tap a quick amount (₱50, ₱100, ₱500, ₱1,000 or Max).</li>
+        <li>
+          Check the <strong>estimated payout</strong>. Odds come from the betting pool, so they move as other
+          people bet — the panel shows <em>Odds updated</em> when that happens.
+        </li>
+        <li>Tap <em>Place bet</em>. The amount is taken from your wallet right away.</li>
+      </ul>
+    ),
+  },
+  {
+    icon: "fas fa-clock-rotate-left",
+    title: "Track your bets",
+    body: (
+      <ul>
+        <li>
+          Open <Link to="/bet-history">Bet History</Link> to see every bet, its status and payout.
+        </li>
+        <li>Winnings are credited to your wallet automatically when the match ends.</li>
+      </ul>
+    ),
+  },
+  {
+    icon: "fas fa-arrow-up",
+    title: "Withdraw your winnings",
+    body: (
+      <ul>
+        <li>
+          Open <Link to="/wallet/withdraw">Wallet → Withdraw</Link>.
+        </li>
+        <li>Enter the amount, choose GCash, PayMaya or bank, and enter your number.</li>
+        <li>After an admin approves it (usually within 24 hours), the money is sent to you.</li>
+        <li>
+          Every deposit and withdrawal is listed in <Link to="/wallet/history">Wallet → History</Link>.
+        </li>
+      </ul>
+    ),
+  },
+];
+
+const Documentation = () => (
+  <section className="kx-docs">
+    <PageHeader
+      title="How betting works"
+      subtitle="Everything you need to go from sign-up to your first payout."
+    />
+
+    <Accordion defaultActiveKey="0" className="kx-docs-steps">
+      {steps.map((s, i) => (
+        <Accordion.Item eventKey={String(i)} key={s.title}>
+          <Accordion.Header>
+            <span className="kx-doc-step" aria-hidden="true">
+              {i + 1}
+            </span>
+            <span>
+              <span className="visually-hidden">Step {i + 1}: </span>
+              {s.title}
+            </span>
+          </Accordion.Header>
+          <Accordion.Body>{s.body}</Accordion.Body>
+        </Accordion.Item>
+      ))}
+    </Accordion>
+
+    <div className="card mt-4">
+      <div className="card-body">
+        <h2 className="h6">
+          <i className="fas fa-lightbulb me-2 text-warning" aria-hidden="true"></i>Good to know
+        </h2>
+        <ul className="mb-3">
+          <li>You can only bet on <strong>Open</strong> matches; betting locks when a match starts.</li>
+          <li>You can place several bets as long as you have enough balance.</li>
+          <li>Admins may decline deposits or withdrawals that can't be verified.</li>
+        </ul>
+        <p className="mb-0">
+          Need help? Message us on Facebook:{" "}
+          <a href="https://www.facebook.com/arieljordz/" target="_blank" rel="noopener noreferrer">
+            Kuys Jordz
+          </a>
+        </p>
+      </div>
+    </div>
+  </section>
+);
 
 export default Documentation;

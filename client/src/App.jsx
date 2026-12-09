@@ -16,6 +16,8 @@ import BetHistoryPage from "./pages/BetHistory/BetHistoryPage";
 import DepositFundsPage from "./pages/DepositFunds/DepositFundsPage";
 import WithdrawFundsPage from "./pages/WithdrawFunds/WithdrawFundsPage";
 import TransactionPage from "./pages/Transactions/TransactionPage";
+import WalletLayout from "./pages/Wallet/WalletLayout";
+import WalletOverview from "./pages/Wallet/WalletOverview";
 import VerificationPage from "./pages/Verification/VerificationPage";
 import ManageMatchesPage from "./pages/ManageMatches/ManageMatchesPage";
 import PaymentAccountsPage from "./pages/PaymentAccounts/PaymentAccountsPage";
@@ -41,9 +43,16 @@ function App() {
             <Route path="/documentation" element={<Documentation />} />
             <Route path="/place-bet" element={<PlaceBet />} />
             <Route path="/bet-history" element={<BetHistoryPage />} />
-            <Route path="/deposit-funds" element={<DepositFundsPage />} />
-            <Route path="/withdraw-funds" element={<WithdrawFundsPage />} />
-            <Route path="/transactions" element={<TransactionPage />} />
+            <Route path="/wallet" element={<WalletLayout />}>
+              <Route index element={<WalletOverview />} />
+              <Route path="deposit" element={<DepositFundsPage />} />
+              <Route path="withdraw" element={<WithdrawFundsPage />} />
+              <Route path="history" element={<TransactionPage />} />
+            </Route>
+            {/* Old addresses keep working */}
+            <Route path="/deposit-funds" element={<Navigate to="/wallet/deposit" replace />} />
+            <Route path="/withdraw-funds" element={<Navigate to="/wallet/withdraw" replace />} />
+            <Route path="/transactions" element={<Navigate to="/wallet/history" replace />} />
             <Route path="/manage-verification" element={<VerificationPage />} />
             <Route path="/manage-matches" element={<ManageMatchesPage />} />
             <Route path="/payment-accounts" element={<PaymentAccountsPage />} />

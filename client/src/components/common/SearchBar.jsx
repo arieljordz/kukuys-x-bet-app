@@ -24,7 +24,7 @@ const SearchBar = ({
     </div>
 
     <select
-      className="form-select ms-auto"
+      className="form-select ms-auto d-none d-sm-block"
       style={{ width: "auto" }}
       aria-label="Rows per page"
       value={itemsPerPage}

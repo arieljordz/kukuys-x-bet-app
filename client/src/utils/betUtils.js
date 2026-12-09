@@ -23,3 +23,19 @@ export const computePayout = (allBets, match, teamName, amount) => {
   const odds = computeOdds(match, bets, teamName);
   return odds ? parseFloat(amount) * odds : 0;
 };
+
+// Odds locked in on the match for the team this bet backed
+export const getBetOdds = (bet) => {
+  const m = bet?.match;
+  if (!m || !bet.teamSelected) return null;
+  if (bet.teamSelected === m.teamA) return m.teamAOdds ?? null;
+  if (bet.teamSelected === m.teamB) return m.teamBOdds ?? null;
+  return null;
+};
+
+export const getBetPayout = (bet) => {
+  if (!bet?.amount) return 0;
+  if (bet.status === "refunded") return bet.amount;
+  const odds = getBetOdds(bet);
+  return odds ? bet.amount * odds : 0;
+};
